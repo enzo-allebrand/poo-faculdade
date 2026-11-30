@@ -1,33 +1,36 @@
-# Stage 1: Build multi-modulo Maven (Quarkus + Java 17)
-FROM maven:3.9.9-eclipse-temurin-17-alpine AS build
+# Stage 1: Build & Publish (.NET 10 SDK)
+FROM mcr.microsoft.com/dotnet/sdk:10.0-alpine AS build
 WORKDIR /src
 
-COPY pom.xml ./
-COPY domain/ domain/
-COPY implementation/ implementation/
-COPY application/ application/
-COPY infra/ infra/
-COPY web/ web/
+COPY Financeiro.Common/Financeiro.Common.csproj Financeiro.Common/
+COPY Financeiro.Domain/Financeiro.Domain.csproj Financeiro.Domain/
+COPY Financeiro.Application/Financeiro.Application.csproj Financeiro.Application/
+COPY Financeiro.Persistence/Financeiro.Persistence.csproj Financeiro.Persistence/
+COPY Financeiro.Infrastructure/Financeiro.Infrastructure.csproj Financeiro.Infrastructure/
+COPY Financeiro.Api/Financeiro.Api.csproj Financeiro.Api/
+RUN dotnet restore Financeiro.Api/Financeiro.Api.csproj
 
-RUN mvn -B -pl web -am package -DskipTests
+COPY Financeiro.Common/ Financeiro.Common/
+COPY Financeiro.Domain/ Financeiro.Domain/
+COPY Financeiro.Application/ Financeiro.Application/
+COPY Financeiro.Persistence/ Financeiro.Persistence/
+COPY Financeiro.Infrastructure/ Financeiro.Infrastructure/
+COPY Financeiro.Api/ Financeiro.Api/
+RUN dotnet publish Financeiro.Api/Financeiro.Api.csproj -c Release -o /app/publish --no-restore
 
-# Stage 2: Runtime enxuto (JRE 17 Alpine)
-FROM eclipse-temurin:17-jre-alpine AS runtime
+# Stage 2: Runtime enxuto (ASP.NET 10 Alpine)
+FROM mcr.microsoft.com/dotnet/aspnet:10.0-alpine AS runtime
 WORKDIR /app
 
-RUN apk add --no-cache tzdata \
-    && addgroup -g 1001 -S app \
-    && adduser -u 1001 -S app -G app
+# icu-libs: cultura pt-BR; tzdata: fuso de Sao Paulo (datas das transações sem fuso no banco).
+RUN apk add --no-cache icu-libs tzdata
+ENV DOTNET_SYSTEM_GLOBALIZATION_INVARIANT=false \
+    TZ=America/Sao_Paulo \
+    ASPNETCORE_URLS=http://+:8080
 
-ENV TZ=America/Sao_Paulo \
-    JAVA_OPTS_APPEND="-Xms128m -Xmx256m"
+COPY --from=build /app/publish ./
 
-COPY --from=build --chown=app:app /src/web/target/quarkus-app/lib/ /app/lib/
-COPY --from=build --chown=app:app /src/web/target/quarkus-app/*.jar /app/
-COPY --from=build --chown=app:app /src/web/target/quarkus-app/app/ /app/app/
-COPY --from=build --chown=app:app /src/web/target/quarkus-app/quarkus/ /app/quarkus/
-
-USER 1001
+USER app
 EXPOSE 8080
 
-ENTRYPOINT ["sh", "-c", "exec java $JAVA_OPTS_APPEND -Dquarkus.http.host=0.0.0.0 -jar /app/quarkus-run.jar"]
+ENTRYPOINT ["dotnet", "Financeiro.Api.dll"]

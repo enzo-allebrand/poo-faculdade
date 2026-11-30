@@ -1,21 +1,18 @@
-# Maven / Quarkus (multi-módulo)
-backend/target/
-backend/*/target/
-backend/**/pom.xml.tag
-backend/**/pom.xml.releaseBackup
-backend/**/pom.xml.versionsBackup
-backend/**/release.properties
-backend/**/.flattened-pom.xml
-backend/.quarkus/
-backend/.certs/
+# .NET (backend)
+backend/**/bin/
+backend/**/obj/
+backend/**/TestResults/
+backend/.vs/
 
-# Configurações locais com credenciais (equivalente ao appsettings.Development.json)
-backend/config/application.properties
-backend/config/*.local.properties
+# Configurações locais com credenciais (nunca versionar)
+backend/**/appsettings.Development.json
+backend/**/appsettings.Local.json
 .env
 *.env.local
 backend/.env
 backend/**/.env
+*.pem
+*.pfx
 
 # Angular / Node
 frontend/dist/

@@ -1,5 +1,7 @@
-**/target/
-.idea/
-.git/
-config/application.properties
-*.log
+**/bin/
+**/obj/
+**/.vs/
+**/.idea/
+**/appsettings.Development.json
+**/TestResults/
+Financeiro.Tests/
