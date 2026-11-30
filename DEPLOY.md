@@ -19,11 +19,12 @@ tempo, gere um novo par de chaves fora do repositório e passe-o por variável/v
 | :--- | :--- | :--- |
 | `Jwt__Secret` | **sim (nova)** | ≥ 32 bytes aleatórios. Gerar: `openssl rand -base64 48`. |
 | `ConnectionStrings__DefaultConnection` | sim* | `Host=<host>;Port=5432;Database=<banco>;Username=<usuario>;Password=<senha>` |
-| `DB_URL` / `DB_USERNAME` / `DB_PASSWORD` | sim* | Alternativa aceita (mesmas variáveis da versão Java). Usada só se `ConnectionStrings__DefaultConnection` não existir. |
+| `DB_URL` / `DB_USERNAME` / `DB_PASSWORD` | sim* | Alternativa aceita (mesmas variáveis da versão Java). Usada só se `ConnectionStrings__DefaultConnection` não existir. Parâmetros da URL `sslmode`, `currentSchema`, `ApplicationName`, `connectTimeout`, `user` e `password` são mantidos; outro parâmetro impede a subida com erro claro (use então a connection string do Npgsql). |
 | `Kafka__BootstrapServers` ou `KAFKA_BOOTSTRAP_SERVERS` | sim | Mesmo valor de antes (ex.: `kafka:9092`). |
 | `Cors__AllowedOrigins__0` | só se o front estiver em outra origem | Com o Nginx servindo o Angular e a API em `/api` no mesmo domínio, não é necessário. |
 | `Jwt__CookieSecure` | não | Padrão automático: cookie `Secure` quando o acesso chega por HTTPS (inclusive pelo proxy, via `X-Forwarded-Proto`). Force `true` se o site for só HTTPS. |
 | `Jwt__ExpirationMinutes` | não | Padrão `1440` (24h, como na versão Java). |
+| `ForwardedHeaders__ProxiesConfiaveis__0` (`__1`...) | não | IPs/redes (CIDR) do proxy reverso cujo `X-Forwarded-For` é aceito (rate limit e logs por IP real). Padrão: loopback e redes privadas (Docker). Acesso direto à porta da API vindo da internet não consegue forjar o IP. |
 
 \* Uma das duas formas.
 
@@ -53,15 +54,23 @@ A porta interna continua `8080`.
 - Senhas: os hashes BCrypt (`$2a$...`) gravados pela versão Java são aceitos pela versão .NET. Ninguém precisa trocar senha.
 - Sessões: tokens da versão Java não valem na .NET (chave e algoritmo mudaram). Cada usuário faz login de novo uma vez.
 
-## 4. Kafka
+## 4. Frontend (Nginx)
+O `frontend/nginx.conf` passou a enviar Content-Security-Policy (só scripts do próprio site), `X-Frame-Options`,
+`nosniff`, `Referrer-Policy` e `Permissions-Policy`. O script de tema saiu do `index.html` para `tema-inicial.js` e o
+`inlineCritical` do build foi desligado (o `onload` inline que ele gera seria bloqueado pela CSP). Após o deploy,
+abra o site e confira no console do navegador se não há avisos de "Content Security Policy".
+
+## 5. Kafka
 Mesmo tópico (`financeiro-transacoes`), mesmo grupo (`financeiro-worker`) e mesmo formato JSON do evento. Eventos que
 ficaram na fila durante a troca são processados pela versão .NET; o `correlationId` impede gravar duas vezes.
+Se o banco estiver fora do ar, o consumidor não descarta o evento: tenta de novo (espera de até 30 s) até gravar.
+Evento com erro definitivo (JSON inválido, conta excluída) vai para o log e é ignorado para não travar a fila.
 
-## 5. Conferência pós-deploy
+## 6. Conferência pós-deploy
 1. `curl https://<dominio>/api/health` → `Healthy` (confere o banco).
 2. Login no Angular, abrir Dashboard, criar uma transação e ver aparecer na lista após alguns segundos (Kafka).
 3. Logs da API (`docker compose logs -f <servico-api>`): sem erros de conexão com banco/Kafka.
 
-## 6. Rollback
+## 7. Rollback
 Voltar a imagem da API para o `sha` anterior (`ghcr.io/enzo-allebrand/financeiro-api:<sha-java>`) e `docker compose up -d`.
 O banco não foi alterado (só a tabela `__EFMigrationsHistory`, que a versão Java ignora).

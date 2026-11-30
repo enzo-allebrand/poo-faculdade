@@ -3,7 +3,7 @@ namespace Financeiro.Domain.Enums;
 // Conversão dos códigos recebidos da API ("R", "D", "A") para os enums.
 public static class CodigosTipo
 {
-    // Vazio/nulo = Ambos (A). Código desconhecido = null.
+    // Vazio/nulo = Ambos (A). Qualquer coisa além de R, D ou A (inclusive números, "R,D") = null.
     public static TipoCategoria? Categoria(string? codigo)
     {
         if (string.IsNullOrWhiteSpace(codigo))
@@ -11,17 +11,21 @@ public static class CodigosTipo
             return TipoCategoria.A;
         }
 
-        return Enum.TryParse<TipoCategoria>(codigo.Trim(), ignoreCase: true, out var tipo) && Enum.IsDefined(tipo) ? tipo : null;
-    }
-
-    // Código desconhecido ou vazio = null.
-    public static TipoTransacao? Transacao(string? codigo)
-    {
-        if (string.IsNullOrWhiteSpace(codigo))
+        return codigo.Trim().ToUpperInvariant() switch
         {
-            return null;
-        }
-
-        return Enum.TryParse<TipoTransacao>(codigo.Trim(), ignoreCase: true, out var tipo) && Enum.IsDefined(tipo) ? tipo : null;
+            "R" => TipoCategoria.R,
+            "D" => TipoCategoria.D,
+            "A" => TipoCategoria.A,
+            _ => null
+        };
     }
+
+    // Só R ou D; vazio ou qualquer outro valor = null.
+    public static TipoTransacao? Transacao(string? codigo)
+        => codigo?.Trim().ToUpperInvariant() switch
+        {
+            "R" => TipoTransacao.R,
+            "D" => TipoTransacao.D,
+            _ => null
+        };
 }

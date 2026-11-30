@@ -38,14 +38,10 @@ public class Startup
             .ConfigureApiBehaviorOptions(options => options.InvalidModelStateResponseFactory = RespostaValidacao);
         services.AddTransient<ErroApi>();
 
-        // Atrás do Nginx (rota /api), o IP real do cliente vem em X-Forwarded-For (rate limit e log).
-        services.Configure<ForwardedHeadersOptions>(options =>
-        {
-            options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
-            options.ForwardLimit = 1;
-            options.KnownIPNetworks.Clear();
-            options.KnownProxies.Clear();
-        });
+        // Atrás do Nginx (rota /api), o IP real do cliente vem em X-Forwarded-For (rate limit e log). O cabeçalho só
+        // é aceito quando a conexão vem de um proxy confiável (ProxiesConfiaveis.Configurar): quem acessa a API direto
+        // não consegue trocar o próprio IP para escapar do rate limit do login.
+        services.Configure<ForwardedHeadersOptions>(options => ProxiesConfiaveis.Configurar(options, _configuration));
 
         ConfigureAuthorization(services);
         ConfigureRateLimiting(services);

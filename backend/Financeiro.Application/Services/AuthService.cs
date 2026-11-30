@@ -49,13 +49,16 @@ public class AuthService : IAuthService
             throw new ConflitoException("Já existe um usuário cadastrado com este e-mail.");
         }
 
+        // Hash (BCrypt, ~100 ms) antes de abrir a transação: não segura conexão do pool enquanto calcula.
+        var senhaHash = _passwordHasher.Hash(request.Senha);
+
         var usuario = _unitOfWork.ExecuteInTransaction(() =>
         {
             var novo = new Usuario
             {
                 Nome = request.Nome.Trim(),
                 Email = emailNormalizado,
-                SenhaHash = _passwordHasher.Hash(request.Senha)
+                SenhaHash = senhaHash
             };
             _usuarioRepository.Insert(novo);
 

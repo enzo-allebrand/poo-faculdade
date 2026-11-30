@@ -113,7 +113,7 @@ public class TransacaoService : ITransacaoService
             request.Descricao.Trim(),
             request.Valor!.Value,
             tipo.ToString(),
-            request.Datatransacao ?? DateTime.Now,
+            DataSemFuso(request.Datatransacao ?? DateTime.Now),
             request.ContaId,
             request.CategoriaId,
             ContaOrigemId: null,
@@ -155,7 +155,7 @@ public class TransacaoService : ITransacaoService
             descricao,
             request.Valor!.Value,
             Tipo: null,
-            request.Datatransacao ?? DateTime.Now,
+            DataSemFuso(request.Datatransacao ?? DateTime.Now),
             ContaId: null,
             request.CategoriaId,
             request.ContaOrigemId,
@@ -190,7 +190,7 @@ public class TransacaoService : ITransacaoService
         transacao.Tipo = tipo;
         if (request.Datatransacao is not null)
         {
-            transacao.Datatransacao = request.Datatransacao.Value;
+            transacao.Datatransacao = DataSemFuso(request.Datatransacao.Value);
         }
         transacao.ContaId = request.ContaId!.Value;
         transacao.CategoriaId = request.CategoriaId!.Value;
@@ -217,13 +217,11 @@ public class TransacaoService : ITransacaoService
 
         if (excluirPar && transacao.TransferenciaId is not null)
         {
+            // A outra perna vem do Query (sem rastreamento) e é removida pela chave; a perna já carregada entra como está.
             var pernas = _transacaoRepository
-                .Query(x => x.TransferenciaId == transacao.TransferenciaId && x.UsuarioId == auth.IdUsuario)
-                .Select(x => x.Id)
-                .ToList()
-                .Select(id => id == transacao.Id ? transacao : _transacaoRepository.FindById(id))
-                .OfType<Transacao>()
+                .Query(x => x.TransferenciaId == transacao.TransferenciaId && x.UsuarioId == auth.IdUsuario && x.Id != transacao.Id)
                 .ToList();
+            pernas.Add(transacao);
 
             _transacaoRepository.RemoveRange(pernas);
             return;
@@ -254,7 +252,7 @@ public class TransacaoService : ITransacaoService
                     Descricao = evento.Descricao,
                     Valor = evento.Valor,
                     Tipo = CodigosTipo.Transacao(evento.Tipo) ?? throw new RegraNegocioException("Tipo de transação inválido no evento."),
-                    Datatransacao = evento.Datatransacao,
+                    Datatransacao = DataSemFuso(evento.Datatransacao),
                     ContaId = evento.ContaId ?? throw new RegraNegocioException("Conta ausente no evento."),
                     CategoriaId = evento.CategoriaId ?? throw new RegraNegocioException("Categoria ausente no evento."),
                     UsuarioId = evento.UsuarioId,
@@ -276,7 +274,7 @@ public class TransacaoService : ITransacaoService
                         Descricao = $"{evento.Descricao} (para {destino.Descricao})",
                         Valor = evento.Valor,
                         Tipo = TipoTransacao.D,
-                        Datatransacao = evento.Datatransacao,
+                        Datatransacao = DataSemFuso(evento.Datatransacao),
                         TransferenciaId = evento.TransferenciaId,
                         ContaId = origem.Id,
                         CategoriaId = categoriaId,
@@ -288,7 +286,7 @@ public class TransacaoService : ITransacaoService
                         Descricao = $"{evento.Descricao} (de {origem.Descricao})",
                         Valor = evento.Valor,
                         Tipo = TipoTransacao.R,
-                        Datatransacao = evento.Datatransacao,
+                        Datatransacao = DataSemFuso(evento.Datatransacao),
                         TransferenciaId = evento.TransferenciaId,
                         ContaId = destino.Id,
                         CategoriaId = categoriaId,
@@ -334,6 +332,16 @@ public class TransacaoService : ITransacaoService
         _categoriaRepository.Insert(nova);
         return nova.Id;
     }
+
+    // A coluna datatransacao é "timestamp without time zone" (hora local, como o LocalDateTime da versão Java).
+    // Data recebida com fuso (ex.: "...Z" ou "-03:00") é convertida para a hora local do servidor; sem fuso, fica como veio.
+    public static DateTime DataSemFuso(DateTime data)
+        => data.Kind switch
+        {
+            DateTimeKind.Utc => DateTime.SpecifyKind(data.ToLocalTime(), DateTimeKind.Unspecified),
+            DateTimeKind.Local => DateTime.SpecifyKind(data, DateTimeKind.Unspecified),
+            _ => data
+        };
 
     // "yyyy-MM-dd" = dia inteiro (início 00:00 / fim 23:59:59.9999999); senão data/hora ISO.
     private static DateTime? LerLimiteData(string? valor, bool inicioDoDia)

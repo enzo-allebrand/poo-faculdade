@@ -2,7 +2,6 @@ using System.Reflection;
 using System.Security.Cryptography;
 using Financeiro.Common;
 using Financeiro.Domain.DTO;
-using Financeiro.Domain.Exceptions;
 using Financeiro.Domain.Interfaces.Application;
 using Microsoft.Extensions.Logging;
 
@@ -48,7 +47,4 @@ public class LogErroService : ILogErroService
 
         return ex;
     }
-
-    public static bool EhErroDeDominio(Exception ex)
-        => Desembrulhar(ex) is RegraNegocioException or NaoAutenticadoException or RecursoNaoEncontradoException or ConflitoException;
 }

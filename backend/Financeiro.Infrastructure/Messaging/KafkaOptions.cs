@@ -9,19 +9,22 @@ public class KafkaOptions
     public const string Secao = "Kafka";
 
     public bool Habilitado { get; set; } = true;
-    public string BootstrapServers { get; set; } = "localhost:9092";
+    public string BootstrapServers { get; set; } = string.Empty;
     public string Topico { get; set; } = "financeiro-transacoes";
     public string GrupoConsumidor { get; set; } = "financeiro-worker";
 
+    public const string BootstrapPadrao = "localhost:9092";
+
+    // Ordem: Kafka:BootstrapServers -> KAFKA_BOOTSTRAP_SERVERS -> localhost:9092 (valor vazio não conta).
     public static KafkaOptions Ler(IConfiguration configuration)
     {
         var opcoes = new KafkaOptions();
         configuration.GetSection(Secao).Bind(opcoes);
 
-        var legado = configuration["KAFKA_BOOTSTRAP_SERVERS"];
-        if (string.IsNullOrWhiteSpace(configuration[$"{Secao}:BootstrapServers"]) && !string.IsNullOrWhiteSpace(legado))
+        if (string.IsNullOrWhiteSpace(opcoes.BootstrapServers))
         {
-            opcoes.BootstrapServers = legado;
+            var legado = configuration["KAFKA_BOOTSTRAP_SERVERS"];
+            opcoes.BootstrapServers = string.IsNullOrWhiteSpace(legado) ? BootstrapPadrao : legado.Trim();
         }
 
         return opcoes;

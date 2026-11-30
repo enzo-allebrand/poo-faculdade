@@ -5,7 +5,6 @@ using Financeiro.Domain.Interfaces.Application;
 using Financeiro.Api.Auth;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Options;
 using Npgsql;
 
 namespace Financeiro.Api.Erros;
@@ -22,13 +21,11 @@ public class ErroApi
     public const string MensagemRequisicaoInvalida = "Requisição inválida.";
 
     private readonly ILogErroService _logErroService;
-    private readonly JwtIssuerOptions _jwtOptions;
     private readonly IWebHostEnvironment _env;
 
-    public ErroApi(ILogErroService logErroService, IOptions<JwtIssuerOptions> jwtOptions, IWebHostEnvironment env)
+    public ErroApi(ILogErroService logErroService, IWebHostEnvironment env)
     {
         _logErroService = logErroService;
-        _jwtOptions = jwtOptions.Value;
         _env = env;
     }
 
@@ -79,11 +76,17 @@ public class ErroApi
             CodigoErro = _logErroService.Registrar(ex, MontarContexto(httpContext))
         };
 
-    private int? LerUsuarioId(HttpContext httpContext)
+    // Usuário já validado pelo middleware JwtBearer (sem validar o token de novo). Anônimo: null.
+    private static int? LerUsuarioId(HttpContext httpContext)
     {
+        if (httpContext.User.Identity?.IsAuthenticated != true)
+        {
+            return null;
+        }
+
         try
         {
-            return _jwtOptions.GetAuthData(httpContext.Request.Cookies[JwtIssuerOptions.NomeCookie]).IdUsuario;
+            return JwtIssuerOptions.GetAuthData(httpContext.User).IdUsuario;
         }
         catch (Exception)
         {
