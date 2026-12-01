@@ -1,30 +1,50 @@
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { extractErrorMessage } from '../../core/format.utils';
 import { Categoria, TipoCategoria } from '../../models/financeiro.models';
 import { FinanceiroService } from '../../services/financeiro.service';
+import { ConfirmDialogComponent } from '../../shared/confirm-dialog';
 
 @Component({
   selector: 'app-categorias',
-  imports: [FormsModule, RouterLink],
+  imports: [FormsModule, RouterLink, ConfirmDialogComponent],
   templateUrl: './categorias.html',
 })
 export class CategoriasPage implements OnInit {
   private readonly financeiroService = inject(FinanceiroService);
 
   readonly categorias = signal<Categoria[]>([]);
+  readonly filtroTipo = signal<'ALL' | TipoCategoria>('ALL');
   readonly loading = signal(true);
   readonly saving = signal(false);
+  readonly deleting = signal(false);
   readonly error = signal('');
   readonly feedback = signal('');
   readonly editandoId = signal<number | null>(null);
+  readonly categoriaParaExcluir = signal<Categoria | null>(null);
+
+  readonly categoriasFiltradas = computed(() => {
+    const filtro = this.filtroTipo();
+    if (filtro === 'ALL') return this.categorias();
+    return this.categorias().filter((c) => c.tipo === filtro);
+  });
+
+  readonly mensagemExclusao = computed(() => {
+    const cat = this.categoriaParaExcluir();
+    if (!cat) return '';
+    return `Deseja excluir a categoria "${cat.descricao}"? Categorias vinculadas a lançamentos não podem ser removidas.`;
+  });
 
   descricao = '';
   tipo: TipoCategoria = 'A';
 
   ngOnInit(): void {
     this.carregar();
+  }
+
+  totalPorTipo(tipo: TipoCategoria): number {
+    return this.categorias().filter((c) => c.tipo === tipo).length;
   }
 
   carregar(): void {
@@ -42,12 +62,18 @@ export class CategoriasPage implements OnInit {
   }
 
   salvar(): void {
+    const nome = this.descricao.trim();
+    if (!nome) {
+      this.error.set('Informe a descrição da categoria.');
+      return;
+    }
+
     this.error.set('');
     this.feedback.set('');
     this.saving.set(true);
 
     const payload = {
-      descricao: this.descricao,
+      descricao: nome,
       tipo: this.tipo,
     };
 
@@ -59,7 +85,7 @@ export class CategoriasPage implements OnInit {
     request$.subscribe({
       next: () => {
         this.saving.set(false);
-        this.feedback.set(id ? 'Categoria atualizada.' : 'Categoria criada.');
+        this.feedback.set(id ? 'Categoria atualizada com sucesso.' : 'Categoria cadastrada com sucesso.');
         this.limparFormulario();
         this.carregar();
       },
@@ -78,17 +104,35 @@ export class CategoriasPage implements OnInit {
     this.feedback.set('');
   }
 
-  excluir(cat: Categoria): void {
-    if (!confirm(`Deseja excluir a categoria "${cat.descricao}"?`)) return;
+  solicitarExclusao(cat: Categoria): void {
+    this.categoriaParaExcluir.set(cat);
+  }
+
+  cancelarExclusao(): void {
+    this.categoriaParaExcluir.set(null);
+  }
+
+  confirmarExclusao(): void {
+    const cat = this.categoriaParaExcluir();
+    if (!cat) return;
+
+    this.deleting.set(true);
     this.error.set('');
     this.feedback.set('');
     this.financeiroService.excluirCategoria(cat.id).subscribe({
       next: () => {
-        this.feedback.set('Categoria excluída.');
+        this.deleting.set(false);
+        this.categoriaParaExcluir.set(null);
+        if (this.editandoId() === cat.id) {
+          this.limparFormulario();
+        }
+        this.feedback.set('Categoria excluída com sucesso.');
         this.carregar();
       },
       error: (err) => {
-        this.error.set(extractErrorMessage(err, 'Erro ao excluir categoria.'));
+        this.deleting.set(false);
+        this.categoriaParaExcluir.set(null);
+        this.error.set(extractErrorMessage(err, 'Não foi possível excluir a categoria.'));
       },
     });
   }

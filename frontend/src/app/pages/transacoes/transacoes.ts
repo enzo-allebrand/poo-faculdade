@@ -12,10 +12,11 @@ import {
   TransacaoFiltro,
 } from '../../models/financeiro.models';
 import { FinanceiroService } from '../../services/financeiro.service';
+import { ConfirmDialogComponent } from '../../shared/confirm-dialog';
 
 @Component({
   selector: 'app-transacoes',
-  imports: [FormsModule, DatePipe, RouterLink],
+  imports: [FormsModule, DatePipe, RouterLink, ConfirmDialogComponent],
   templateUrl: './transacoes.html',
 })
 export class TransacoesPage implements OnInit {
@@ -27,10 +28,18 @@ export class TransacoesPage implements OnInit {
   readonly categorias = signal<Categoria[]>([]);
   readonly loading = signal(true);
   readonly saving = signal(false);
+  readonly deleting = signal(false);
   readonly error = signal('');
   readonly feedback = signal('');
   readonly editandoId = signal<number | null>(null);
+  readonly tipo = signal<TipoTransacao>('D');
+  readonly transacaoParaExcluir = signal<Transacao | null>(null);
   readonly formatBRL = formatCurrencyBRL;
+
+  readonly categoriasCompativeis = computed(() => {
+    const tipoAtual = this.tipo();
+    return this.categorias().filter((c) => c.tipo === 'A' || c.tipo === tipoAtual);
+  });
 
   readonly totalReceitasFiltradas = computed(() =>
     this.transacoes()
@@ -48,6 +57,15 @@ export class TransacoesPage implements OnInit {
     () => this.totalReceitasFiltradas() - this.totalDespesasFiltradas(),
   );
 
+  readonly mensagemExclusao = computed(() => {
+    const t = this.transacaoParaExcluir();
+    if (!t) return '';
+    if (t.transferenciaId) {
+      return `O lançamento "${t.descricao}" faz parte de uma transferência entre contas. Ao excluir, tanto a saída quanto a entrada correspondentes serão removidas.`;
+    }
+    return `Tem certeza que deseja excluir o lançamento "${t.descricao}" no valor de ${this.formatBRL(t.valor)}? Esta ação não pode ser desfeita.`;
+  });
+
   // Filtros
   filtroContaId: number | null = null;
   filtroCategoriaId: number | null = null;
@@ -59,7 +77,6 @@ export class TransacoesPage implements OnInit {
   // Formulário de lançamento/edição
   descricao = '';
   valor: number | null = null;
-  tipo: TipoTransacao = 'D';
   contaId: number | null = null;
   categoriaId: number | null = null;
   datatransacao = this.agoraParaInput();
@@ -74,6 +91,22 @@ export class TransacoesPage implements OnInit {
     this.carregarBaseETransacoes();
   }
 
+  filtrosAtivos(): number {
+    let count = 0;
+    if (this.filtroContaId) count++;
+    if (this.filtroCategoriaId) count++;
+    if (this.filtroTipo) count++;
+    if (this.filtroDataInicio) count++;
+    if (this.filtroDataFim) count++;
+    if (this.filtroBusca.trim()) count++;
+    return count;
+  }
+
+  alterarTipo(novoTipo: TipoTransacao): void {
+    this.tipo.set(novoTipo);
+    this.garantirCategoriaCompativel();
+  }
+
   carregarBaseETransacoes(): void {
     this.loading.set(true);
     forkJoin({
@@ -86,9 +119,7 @@ export class TransacoesPage implements OnInit {
         if (!this.contaId && contas.length > 0) {
           this.contaId = this.filtroContaId ?? contas[0].id;
         }
-        if (!this.categoriaId && categorias.length > 0) {
-          this.categoriaId = this.filtroCategoriaId ?? categorias[0].id;
-        }
+        this.garantirCategoriaCompativel(this.filtroCategoriaId);
         this.buscarTransacoes();
       },
       error: (err) => {
@@ -98,8 +129,10 @@ export class TransacoesPage implements OnInit {
     });
   }
 
-  buscarTransacoes(): void {
-    this.loading.set(true);
+  buscarTransacoes(silencioso = false): void {
+    if (!silencioso) {
+      this.loading.set(true);
+    }
     const filtro: TransacaoFiltro = {
       contaId: this.filtroContaId,
       categoriaId: this.filtroCategoriaId,
@@ -115,7 +148,7 @@ export class TransacoesPage implements OnInit {
         this.loading.set(false);
       },
       error: (err) => {
-        this.error.set(extractErrorMessage(err, 'Erro ao buscar transações.'));
+        this.error.set(extractErrorMessage(err, 'Erro ao buscar lançamentos.'));
         this.loading.set(false);
       },
     });
@@ -132,8 +165,13 @@ export class TransacoesPage implements OnInit {
   }
 
   salvar(): void {
-    if (!this.contaId || !this.categoriaId || !this.valor) {
-      this.error.set('Preencha conta, categoria e valor.');
+    const descricaoLimpa = this.descricao.trim();
+    if (!descricaoLimpa) {
+      this.error.set('Informe a descrição do lançamento.');
+      return;
+    }
+    if (!this.contaId || !this.categoriaId || !this.valor || Number(this.valor) <= 0) {
+      this.error.set('Preencha conta, categoria e um valor maior que zero.');
       return;
     }
 
@@ -142,9 +180,9 @@ export class TransacoesPage implements OnInit {
     this.saving.set(true);
 
     const payload = {
-      descricao: this.descricao,
+      descricao: descricaoLimpa,
       valor: Number(this.valor),
-      tipo: this.tipo,
+      tipo: this.tipo(),
       datatransacao: this.datatransacao ? `${this.datatransacao}:00`.slice(0, 19) : undefined,
       contaId: Number(this.contaId),
       categoriaId: Number(this.categoriaId),
@@ -155,28 +193,36 @@ export class TransacoesPage implements OnInit {
       this.financeiroService.atualizarTransacao(id, payload).subscribe({
         next: () => {
           this.saving.set(false);
-          this.feedback.set('Transação atualizada.');
+          this.feedback.set('Lançamento atualizado com sucesso.');
           this.limparFormulario();
-          this.buscarTransacoes();
+          this.atualizarContasELista();
         },
         error: (err) => {
           this.saving.set(false);
-          this.error.set(extractErrorMessage(err, 'Erro ao salvar transação.'));
+          this.error.set(extractErrorMessage(err, 'Não foi possível atualizar o lançamento.'));
         },
       });
       return;
     }
 
+    const totalAntes = this.transacoes().length;
     this.financeiroService.criarTransacao(payload).subscribe({
-      next: (res) => {
+      next: () => {
         this.saving.set(false);
-        this.feedback.set(res.message || 'Transação enviada para fila Kafka!');
+        this.feedback.set('Lançamento registrado com sucesso.');
         this.limparFormulario();
-        setTimeout(() => this.buscarTransacoes(), 350);
+        setTimeout(() => {
+          this.atualizarContasELista(true);
+          setTimeout(() => {
+            if (this.transacoes().length === totalAntes) {
+              this.atualizarContasELista(true);
+            }
+          }, 800);
+        }, 400);
       },
       error: (err) => {
         this.saving.set(false);
-        this.error.set(extractErrorMessage(err, 'Erro ao salvar transação.'));
+        this.error.set(extractErrorMessage(err, 'Não foi possível registrar o lançamento.'));
       },
     });
   }
@@ -185,7 +231,7 @@ export class TransacoesPage implements OnInit {
     this.editandoId.set(t.id);
     this.descricao = t.descricao;
     this.valor = t.valor;
-    this.tipo = t.tipo;
+    this.tipo.set(t.tipo);
     this.contaId = t.contaId;
     this.categoriaId = t.categoriaId;
     this.datatransacao = t.datatransacao ? t.datatransacao.slice(0, 16) : this.agoraParaInput();
@@ -193,21 +239,35 @@ export class TransacoesPage implements OnInit {
     this.feedback.set('');
   }
 
-  excluir(t: Transacao): void {
-    const msg = t.transferenciaId
-      ? `Esta transação faz parte de uma transferência. Excluir "${t.descricao}" removerá ambos os lançamentos da transferência. Continuar?`
-      : `Deseja excluir a transação "${t.descricao}"?`;
-    if (!confirm(msg)) return;
+  solicitarExclusao(t: Transacao): void {
+    this.transacaoParaExcluir.set(t);
+  }
 
+  cancelarExclusao(): void {
+    this.transacaoParaExcluir.set(null);
+  }
+
+  confirmarExclusao(): void {
+    const t = this.transacaoParaExcluir();
+    if (!t) return;
+
+    this.deleting.set(true);
     this.error.set('');
     this.feedback.set('');
     this.financeiroService.excluirTransacao(t.id).subscribe({
       next: () => {
-        this.feedback.set('Transação excluída.');
-        this.buscarTransacoes();
+        this.deleting.set(false);
+        this.transacaoParaExcluir.set(null);
+        if (this.editandoId() === t.id) {
+          this.limparFormulario();
+        }
+        this.feedback.set('Lançamento excluído com sucesso.');
+        this.atualizarContasELista();
       },
       error: (err) => {
-        this.error.set(extractErrorMessage(err, 'Erro ao excluir transação.'));
+        this.deleting.set(false);
+        this.transacaoParaExcluir.set(null);
+        this.error.set(extractErrorMessage(err, 'Não foi possível excluir o lançamento.'));
       },
     });
   }
@@ -216,8 +276,30 @@ export class TransacoesPage implements OnInit {
     this.editandoId.set(null);
     this.descricao = '';
     this.valor = null;
-    this.tipo = 'D';
+    this.tipo.set('D');
     this.datatransacao = this.agoraParaInput();
+    this.garantirCategoriaCompativel();
+  }
+
+  private atualizarContasELista(silencioso = false): void {
+    this.financeiroService.listarContas().subscribe({
+      next: (contas) => this.contas.set(contas),
+    });
+    this.buscarTransacoes(silencioso);
+  }
+
+  private garantirCategoriaCompativel(preferida?: number | null): void {
+    const compativeis = this.categoriasCompativeis();
+    if (compativeis.length === 0) {
+      this.categoriaId = null;
+      return;
+    }
+    const alvo = preferida ?? this.categoriaId;
+    if (alvo && compativeis.some((c) => c.id === alvo)) {
+      this.categoriaId = alvo;
+      return;
+    }
+    this.categoriaId = compativeis[0].id;
   }
 
   private agoraParaInput(): string {

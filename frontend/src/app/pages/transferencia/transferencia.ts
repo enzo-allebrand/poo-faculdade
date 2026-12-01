@@ -1,4 +1,4 @@
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { forkJoin } from 'rxjs';
@@ -23,6 +23,11 @@ export class TransferenciaPage implements OnInit {
   readonly feedback = signal('');
   readonly formatBRL = formatCurrencyBRL;
 
+  readonly categoriasCompativeis = computed(() => {
+    const mistas = this.categorias().filter((c) => c.tipo === 'A');
+    return mistas.length > 0 ? mistas : this.categorias();
+  });
+
   contaOrigemId: number | null = null;
   contaDestinoId: number | null = null;
   categoriaId: number | null = null;
@@ -34,8 +39,39 @@ export class TransferenciaPage implements OnInit {
     this.carregarDados();
   }
 
-  carregarDados(): void {
-    this.loading.set(true);
+  contaOrigem(): ContaSaldo | undefined {
+    return this.contas().find((c) => c.id === this.contaOrigemId);
+  }
+
+  contaDestino(): ContaSaldo | undefined {
+    return this.contas().find((c) => c.id === this.contaDestinoId);
+  }
+
+  valorNumerico(): number {
+    const v = Number(this.valor);
+    return Number.isFinite(v) && v > 0 ? v : 0;
+  }
+
+  saldoOrigemProjetado(): number {
+    const origem = this.contaOrigem();
+    return (origem ? Number(origem.saldoAtual) : 0) - this.valorNumerico();
+  }
+
+  saldoDestinoProjetado(): number {
+    const destino = this.contaDestino();
+    return (destino ? Number(destino.saldoAtual) : 0) + this.valorNumerico();
+  }
+
+  inverterContas(): void {
+    const origem = this.contaOrigemId;
+    this.contaOrigemId = this.contaDestinoId;
+    this.contaDestinoId = origem;
+  }
+
+  carregarDados(silencioso = false): void {
+    if (!silencioso) {
+      this.loading.set(true);
+    }
     forkJoin({
       contas: this.financeiroService.listarContas(),
       categorias: this.financeiroService.listarCategorias(),
@@ -43,10 +79,14 @@ export class TransferenciaPage implements OnInit {
       next: ({ contas, categorias }) => {
         this.contas.set(contas);
         this.categorias.set(categorias);
-        if (contas.length >= 1) this.contaOrigemId = contas[0].id;
-        if (contas.length >= 2) this.contaDestinoId = contas[1].id;
-        const catTransf = categorias.find((c) => c.descricao.toLowerCase().startsWith('transfer'));
-        if (catTransf) this.categoriaId = catTransf.id;
+        if (!this.contaOrigemId && contas.length >= 1) this.contaOrigemId = contas[0].id;
+        if (!this.contaDestinoId && contas.length >= 2) this.contaDestinoId = contas[1].id;
+        if (!this.categoriaId) {
+          const catTransf = categorias.find(
+            (c) => c.tipo === 'A' && c.descricao.toLowerCase().startsWith('transfer'),
+          );
+          if (catTransf) this.categoriaId = catTransf.id;
+        }
         this.loading.set(false);
       },
       error: (err) => {
@@ -57,12 +97,12 @@ export class TransferenciaPage implements OnInit {
   }
 
   transferir(): void {
-    if (!this.contaOrigemId || !this.contaDestinoId || !this.valor) {
-      this.error.set('Selecione as contas de origem e destino e informe o valor.');
+    if (!this.contaOrigemId || !this.contaDestinoId || this.valorNumerico() <= 0) {
+      this.error.set('Selecione as contas de origem e destino e informe um valor válido.');
       return;
     }
     if (this.contaOrigemId === this.contaDestinoId) {
-      this.error.set('Conta de origem e destino devem ser diferentes.');
+      this.error.set('As contas de origem e destino devem ser diferentes.');
       return;
     }
 
@@ -75,16 +115,19 @@ export class TransferenciaPage implements OnInit {
         contaOrigemId: Number(this.contaOrigemId),
         contaDestinoId: Number(this.contaDestinoId),
         categoriaId: this.categoriaId ? Number(this.categoriaId) : null,
-        valor: Number(this.valor),
-        descricao: this.descricao,
+        valor: this.valorNumerico(),
+        descricao: this.descricao.trim() || 'Transferência entre contas',
         datatransacao: this.datatransacao ? `${this.datatransacao}:00`.slice(0, 19) : undefined,
       })
       .subscribe({
-        next: (res) => {
+        next: () => {
           this.saving.set(false);
-          this.feedback.set(res.message || 'Transferência enviada para processamento via Kafka!');
+          this.feedback.set('Transferência registrada com sucesso.');
           this.valor = null;
-          setTimeout(() => this.carregarDados(), 350);
+          setTimeout(() => {
+            this.carregarDados(true);
+            setTimeout(() => this.carregarDados(true), 800);
+          }, 400);
         },
         error: (err) => {
           this.saving.set(false);

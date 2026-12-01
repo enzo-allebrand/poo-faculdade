@@ -1,23 +1,38 @@
 <div class="page-header">
-  <div>
-    <span class="eyebrow">CLASSIFICAÇÃO CONTÁBIL</span>
+  <div class="page-title-group">
     <h1>Categorias</h1>
-    <p class="subtitle">Estruture o plano de contas para classificar suas receitas e despesas</p>
+    <p class="subtitle">Organize a classificação de receitas e despesas do seu controle financeiro</p>
   </div>
 </div>
 
 @if (error()) {
-  <div class="alert alert-error">{{ error() }}</div>
+  <div class="alert alert-error" role="alert">
+    <span>{{ error() }}</span>
+    <button type="button" class="alert-dismiss" (click)="error.set('')" aria-label="Fechar aviso">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="15" height="15">
+        <line x1="18" y1="6" x2="6" y2="18" />
+        <line x1="6" y1="6" x2="18" y2="18" />
+      </svg>
+    </button>
+  </div>
 }
 @if (feedback()) {
-  <div class="alert alert-success">{{ feedback() }}</div>
+  <div class="alert alert-success" role="status">
+    <span>{{ feedback() }}</span>
+    <button type="button" class="alert-dismiss" (click)="feedback.set('')" aria-label="Fechar aviso">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="15" height="15">
+        <line x1="18" y1="6" x2="6" y2="18" />
+        <line x1="6" y1="6" x2="18" y2="18" />
+      </svg>
+    </button>
+  </div>
 }
 
 <div class="two-col-layout">
-  <div class="card form-card">
+  <div class="card" [class.card-editing]="editandoId() !== null">
     <div class="card-head">
-      <h2>{{ editandoId() ? 'Editar Categoria' : 'Nova Categoria' }}</h2>
-      <p class="card-sub">Restrinja a categoria a entradas, saídas ou permita uso misto</p>
+      <h2>{{ editandoId() ? 'Editar categoria' : 'Nova categoria' }}</h2>
+      <p class="card-sub">Defina o nome e se ela pode ser usada em receitas, despesas ou ambos</p>
     </div>
 
     <form (ngSubmit)="salvar()" class="form-stack">
@@ -28,22 +43,40 @@
           name="descricao"
           [(ngModel)]="descricao"
           required
-          placeholder="Ex.: Alimentação, Salário, Investimentos"
+          placeholder="Ex.: Alimentação, Salário, Moradia"
         />
       </label>
 
-      <label class="field">
+      <div class="field">
         <span>Natureza permitida</span>
-        <select name="tipo" [(ngModel)]="tipo">
-          <option value="A">Ambos (Receita e Despesa)</option>
-          <option value="R">Somente Receita (Entrada)</option>
-          <option value="D">Somente Despesa (Saída)</option>
-        </select>
-      </label>
+        <div class="segmented segmented-3" role="radiogroup" aria-label="Natureza permitida">
+          <button
+            type="button"
+            [class.active]="tipo === 'A'"
+            (click)="tipo = 'A'"
+          >
+            Ambos
+          </button>
+          <button
+            type="button"
+            [class.active-income]="tipo === 'R'"
+            (click)="tipo = 'R'"
+          >
+            Receita
+          </button>
+          <button
+            type="button"
+            [class.active-expense]="tipo === 'D'"
+            (click)="tipo = 'D'"
+          >
+            Despesa
+          </button>
+        </div>
+      </div>
 
       <div class="form-actions">
         <button type="submit" class="btn btn-primary" [disabled]="saving()">
-          {{ saving() ? 'Salvando...' : editandoId() ? 'Salvar alterações' : '+ Cadastrar categoria' }}
+          {{ saving() ? 'Salvando...' : editandoId() ? 'Salvar alterações' : 'Cadastrar categoria' }}
         </button>
         @if (editandoId()) {
           <button type="button" class="btn btn-secondary" (click)="limparFormulario()">
@@ -55,55 +88,105 @@
   </div>
 
   <div class="card table-card">
-    <div class="card-head-row">
+    <div class="table-card-header">
       <div>
-        <h2>Categorias Cadastradas</h2>
-        <p class="card-sub">{{ categorias().length }} categoria(s) disponível(is)</p>
+        <h2>Categorias cadastradas</h2>
+        <p class="card-sub">{{ categoriasFiltradas().length }} de {{ categorias().length }} categoria(s)</p>
+      </div>
+
+      <div class="filter-pills" role="tablist" aria-label="Filtrar categorias por natureza">
+        <button
+          type="button"
+          class="filter-pill"
+          [class.active]="filtroTipo() === 'ALL'"
+          (click)="filtroTipo.set('ALL')"
+        >
+          Todas ({{ categorias().length }})
+        </button>
+        <button
+          type="button"
+          class="filter-pill"
+          [class.active]="filtroTipo() === 'R'"
+          (click)="filtroTipo.set('R')"
+        >
+          Receitas ({{ totalPorTipo('R') }})
+        </button>
+        <button
+          type="button"
+          class="filter-pill"
+          [class.active]="filtroTipo() === 'D'"
+          (click)="filtroTipo.set('D')"
+        >
+          Despesas ({{ totalPorTipo('D') }})
+        </button>
+        <button
+          type="button"
+          class="filter-pill"
+          [class.active]="filtroTipo() === 'A'"
+          (click)="filtroTipo.set('A')"
+        >
+          Ambos ({{ totalPorTipo('A') }})
+        </button>
       </div>
     </div>
 
     @if (loading()) {
-      <p class="empty-inline">Carregando categorias...</p>
-    } @else if (categorias().length === 0) {
-      <p class="empty-inline">Nenhuma categoria cadastrada ainda.</p>
+      <div class="loading-state">
+        <span class="spinner"></span>
+        <span>Carregando categorias...</span>
+      </div>
+    } @else if (categoriasFiltradas().length === 0) {
+      <p class="empty-inline">Nenhuma categoria encontrada para o filtro selecionado.</p>
     } @else {
-      <table class="data-table">
-        <thead>
-          <tr>
-            <th>Categoria</th>
-            <th>Natureza</th>
-            <th class="text-right">Ações</th>
-          </tr>
-        </thead>
-        <tbody>
-          @for (cat of categorias(); track cat.id) {
+      <div class="table-scroll">
+        <table class="data-table">
+          <thead>
             <tr>
-              <td>
-                <a routerLink="/transacoes" [queryParams]="{ categoriaId: cat.id }" class="link-inline">
-                  {{ cat.descricao }}
-                </a>
-              </td>
-              <td>
-                <span
-                  class="badge"
-                  [class.badge-income]="cat.tipo === 'R'"
-                  [class.badge-expense]="cat.tipo === 'D'"
-                >
-                  {{ rotuloTipo(cat.tipo) }}
-                </span>
-              </td>
-              <td class="text-right actions-cell">
-                <button type="button" class="btn btn-small btn-secondary" (click)="editar(cat)">
-                  Editar
-                </button>
-                <button type="button" class="btn btn-small btn-danger" (click)="excluir(cat)">
-                  Excluir
-                </button>
-              </td>
+              <th>Categoria</th>
+              <th>Natureza</th>
+              <th class="text-right">Ações</th>
             </tr>
-          }
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            @for (cat of categoriasFiltradas(); track cat.id) {
+              <tr [class.row-editing]="editandoId() === cat.id">
+                <td>
+                  <a routerLink="/transacoes" [queryParams]="{ categoriaId: cat.id }" class="link-inline">
+                    {{ cat.descricao }}
+                  </a>
+                </td>
+                <td>
+                  <span
+                    class="badge"
+                    [class.badge-income]="cat.tipo === 'R'"
+                    [class.badge-expense]="cat.tipo === 'D'"
+                  >
+                    {{ rotuloTipo(cat.tipo) }}
+                  </span>
+                </td>
+                <td class="text-right actions-cell">
+                  <button type="button" class="btn btn-small btn-secondary" (click)="editar(cat)">
+                    Editar
+                  </button>
+                  <button type="button" class="btn btn-small btn-danger" (click)="solicitarExclusao(cat)">
+                    Excluir
+                  </button>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
     }
   </div>
 </div>
+
+<app-confirm-dialog
+  [open]="categoriaParaExcluir() !== null"
+  title="Excluir categoria"
+  [message]="mensagemExclusao()"
+  confirmLabel="Excluir"
+  [busy]="deleting()"
+  (confirmed)="confirmarExclusao()"
+  (cancelled)="cancelarExclusao()"
+/>

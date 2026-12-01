@@ -16,6 +16,7 @@ export class LoginPage {
   readonly mode = signal<'login' | 'register'>('login');
   readonly loading = signal(false);
   readonly error = signal('');
+  readonly showPassword = signal(false);
 
   nome = '';
   email = '';
@@ -27,13 +28,29 @@ export class LoginPage {
   }
 
   submit(): void {
+    const email = this.email.trim();
+    const nome = this.nome.trim();
+
+    if (this.mode() === 'register' && !nome) {
+      this.error.set('Informe seu nome completo.');
+      return;
+    }
+    if (!email || !email.includes('@')) {
+      this.error.set('Informe um endereço de e-mail válido.');
+      return;
+    }
+    if (!this.senha || this.senha.length < 6) {
+      this.error.set('A senha deve ter pelo menos 6 caracteres.');
+      return;
+    }
+
     this.error.set('');
     this.loading.set(true);
 
     const request$ =
       this.mode() === 'login'
-        ? this.authService.login({ email: this.email, senha: this.senha })
-        : this.authService.register({ nome: this.nome, email: this.email, senha: this.senha });
+        ? this.authService.login({ email, senha: this.senha })
+        : this.authService.register({ nome, email, senha: this.senha });
 
     request$.subscribe({
       next: () => {

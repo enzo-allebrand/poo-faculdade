@@ -1,34 +1,76 @@
 <div class="page-header">
-  <div>
-    <span class="eyebrow">CARTEIRAS &amp; BANCOS</span>
-    <h1>Contas Financeiras</h1>
-    <p class="subtitle">Gerencie suas contas bancárias, carteiras e acompanhe a evolução de cada saldo</p>
+  <div class="page-title-group">
+    <h1>Contas</h1>
+    <p class="subtitle">Gerencie suas contas bancárias, carteiras e acompanhe o saldo consolidado</p>
   </div>
 </div>
 
 @if (error()) {
-  <div class="alert alert-error">{{ error() }}</div>
+  <div class="alert alert-error" role="alert">
+    <span>{{ error() }}</span>
+    <button type="button" class="alert-dismiss" (click)="error.set('')" aria-label="Fechar aviso">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="15" height="15">
+        <line x1="18" y1="6" x2="6" y2="18" />
+        <line x1="6" y1="6" x2="18" y2="18" />
+      </svg>
+    </button>
+  </div>
 }
 @if (feedback()) {
-  <div class="alert alert-success">{{ feedback() }}</div>
+  <div class="alert alert-success" role="status">
+    <span>{{ feedback() }}</span>
+    <button type="button" class="alert-dismiss" (click)="feedback.set('')" aria-label="Fechar aviso">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="15" height="15">
+        <line x1="18" y1="6" x2="6" y2="18" />
+        <line x1="6" y1="6" x2="18" y2="18" />
+      </svg>
+    </button>
+  </div>
+}
+
+@if (!loading() && contas().length > 0) {
+  <section class="summary-grid" aria-label="Totais das contas">
+    <div class="card summary-card summary-card-primary">
+      <span class="summary-label">Saldo atual total</span>
+      <strong class="summary-value num" [class.negative]="totalSaldoAtual() < 0">
+        {{ formatBRL(totalSaldoAtual()) }}
+      </strong>
+      <span class="summary-meta">{{ contas().length }} conta(s)</span>
+    </div>
+    <div class="card summary-card">
+      <span class="summary-label">Saldo inicial somado</span>
+      <strong class="summary-value num">{{ formatBRL(totalSaldoInicial()) }}</strong>
+      <span class="summary-meta">Abertura das contas</span>
+    </div>
+    <div class="card summary-card">
+      <span class="summary-label">Receitas acumuladas</span>
+      <strong class="summary-value num positive">+{{ formatBRL(totalReceitas()) }}</strong>
+      <span class="summary-meta">Todas as contas</span>
+    </div>
+    <div class="card summary-card">
+      <span class="summary-label">Despesas acumuladas</span>
+      <strong class="summary-value num negative">-{{ formatBRL(totalDespesas()) }}</strong>
+      <span class="summary-meta">Todas as contas</span>
+    </div>
+  </section>
 }
 
 <div class="two-col-layout">
-  <div class="card form-card">
+  <div class="card" [class.card-editing]="editandoId() !== null">
     <div class="card-head">
-      <h2>{{ editandoId() ? 'Editar Conta' : 'Nova Conta' }}</h2>
-      <p class="card-sub">Defina o nome de identificação e o saldo de abertura</p>
+      <h2>{{ editandoId() ? 'Editar conta' : 'Nova conta' }}</h2>
+      <p class="card-sub">Informe o nome da instituição ou carteira e o saldo inicial</p>
     </div>
 
     <form (ngSubmit)="salvar()" class="form-stack">
       <label class="field">
-        <span>Nome / Instituição</span>
+        <span>Nome da conta</span>
         <input
           type="text"
           name="descricao"
           [(ngModel)]="descricao"
           required
-          placeholder="Ex.: Nubank, Itaú, Carteira Física"
+          placeholder="Ex.: Conta Corrente, Poupança, Carteira"
         />
       </label>
 
@@ -40,11 +82,12 @@
           name="saldoInicial"
           [(ngModel)]="saldoInicial"
         />
+        <span class="field-hint">Valor disponível na conta antes dos lançamentos</span>
       </label>
 
       <div class="form-actions">
         <button type="submit" class="btn btn-primary" [disabled]="saving()">
-          {{ saving() ? 'Salvando...' : editandoId() ? 'Salvar alterações' : '+ Cadastrar conta' }}
+          {{ saving() ? 'Salvando...' : editandoId() ? 'Salvar alterações' : 'Cadastrar conta' }}
         </button>
         @if (editandoId()) {
           <button type="button" class="btn btn-secondary" (click)="limparFormulario()">
@@ -56,55 +99,70 @@
   </div>
 
   <div class="card table-card">
-    <div class="card-head-row">
+    <div class="table-card-header">
       <div>
-        <h2>Contas Cadastradas</h2>
+        <h2>Contas cadastradas</h2>
         <p class="card-sub">{{ contas().length }} conta(s) registrada(s)</p>
       </div>
     </div>
 
     @if (loading()) {
-      <p class="empty-inline">Carregando contas...</p>
+      <div class="loading-state">
+        <span class="spinner"></span>
+        <span>Carregando contas...</span>
+      </div>
     } @else if (contas().length === 0) {
       <p class="empty-inline">Nenhuma conta cadastrada ainda.</p>
     } @else {
-      <table class="data-table">
-        <thead>
-          <tr>
-            <th>Conta</th>
-            <th class="text-right">Saldo Inicial</th>
-            <th class="text-right">Entradas</th>
-            <th class="text-right">Saídas</th>
-            <th class="text-right">Saldo Atual</th>
-            <th class="text-right">Ações</th>
-          </tr>
-        </thead>
-        <tbody>
-          @for (c of contas(); track c.id) {
+      <div class="table-scroll">
+        <table class="data-table">
+          <thead>
             <tr>
-              <td>
-                <a routerLink="/transacoes" [queryParams]="{ contaId: c.id }" class="link-inline">
-                  {{ c.descricao }}
-                </a>
-              </td>
-              <td class="text-right val-mono cell-muted">{{ formatBRL(c.saldoInicial) }}</td>
-              <td class="text-right val-mono positive">+{{ formatBRL(c.totalReceitas) }}</td>
-              <td class="text-right val-mono negative">-{{ formatBRL(c.totalDespesas) }}</td>
-              <td class="text-right val-mono">
-                <strong [class.negative]="c.saldoAtual < 0">{{ formatBRL(c.saldoAtual) }}</strong>
-              </td>
-              <td class="text-right actions-cell">
-                <button type="button" class="btn btn-small btn-secondary" (click)="editar(c)">
-                  Editar
-                </button>
-                <button type="button" class="btn btn-small btn-danger" (click)="excluir(c)">
-                  Excluir
-                </button>
-              </td>
+              <th>Conta</th>
+              <th class="text-right">Saldo inicial</th>
+              <th class="text-right">Receitas</th>
+              <th class="text-right">Despesas</th>
+              <th class="text-right">Saldo atual</th>
+              <th class="text-right">Ações</th>
             </tr>
-          }
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            @for (c of contas(); track c.id) {
+              <tr [class.row-editing]="editandoId() === c.id">
+                <td>
+                  <a routerLink="/transacoes" [queryParams]="{ contaId: c.id }" class="link-inline">
+                    {{ c.descricao }}
+                  </a>
+                </td>
+                <td class="text-right num cell-muted">{{ formatBRL(c.saldoInicial) }}</td>
+                <td class="text-right num positive">+{{ formatBRL(c.totalReceitas) }}</td>
+                <td class="text-right num negative">-{{ formatBRL(c.totalDespesas) }}</td>
+                <td class="text-right num amount-cell" [class.negative]="c.saldoAtual < 0">
+                  {{ formatBRL(c.saldoAtual) }}
+                </td>
+                <td class="text-right actions-cell">
+                  <button type="button" class="btn btn-small btn-secondary" (click)="editar(c)">
+                    Editar
+                  </button>
+                  <button type="button" class="btn btn-small btn-danger" (click)="solicitarExclusao(c)">
+                    Excluir
+                  </button>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
     }
   </div>
 </div>
+
+<app-confirm-dialog
+  [open]="contaParaExcluir() !== null"
+  title="Excluir conta"
+  [message]="mensagemExclusao()"
+  confirmLabel="Excluir"
+  [busy]="deleting()"
+  (confirmed)="confirmarExclusao()"
+  (cancelled)="cancelarExclusao()"
+/>

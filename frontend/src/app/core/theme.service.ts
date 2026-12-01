@@ -1,8 +1,8 @@
 import { Injectable, signal } from '@angular/core';
 
-export type ThemeMode = 'dark' | 'light';
+export type ThemeMode = 'light' | 'dark';
 
-const STORAGE_KEY = 'financas_poo_theme';
+const STORAGE_KEY = 'verba_theme';
 
 @Injectable({ providedIn: 'root' })
 export class ThemeService {
@@ -13,7 +13,7 @@ export class ThemeService {
   }
 
   toggle(): void {
-    const next: ThemeMode = this.theme() === 'dark' ? 'light' : 'dark';
+    const next: ThemeMode = this.theme() === 'light' ? 'dark' : 'light';
     this.setTheme(next);
   }
 
@@ -36,7 +36,7 @@ export class ThemeService {
     } catch {
       // Ignore storage restrictions
     }
-    return 'dark';
+    return 'light';
   }
 
   private applyTheme(mode: ThemeMode): void {
