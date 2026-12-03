@@ -35,4 +35,8 @@ public class Conta {
 
     public Long getUsuarioId() { return usuarioId; }
     public void setUsuarioId(Long usuarioId) { this.usuarioId = usuarioId; }
+
+    public Conta copiar() {
+        return new Conta(id, descricao, saldoInicial, usuarioId);
+    }
 }

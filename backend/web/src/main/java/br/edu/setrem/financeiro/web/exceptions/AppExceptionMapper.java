@@ -1,7 +1,7 @@
 package br.edu.setrem.financeiro.web.exceptions;
 
 import br.edu.setrem.financeiro.implementation.exceptions.AppException;
-import br.edu.setrem.financeiro.implementation.models.DashboardModels;
+import br.edu.setrem.financeiro.implementation.models.ErrorResponse;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 import jakarta.ws.rs.ext.ExceptionMapper;
@@ -17,7 +17,7 @@ public class AppExceptionMapper implements ExceptionMapper<AppException> {
     public Response toResponse(AppException exception) {
         return Response.status(exception.getStatusCode())
                 .type(MediaType.APPLICATION_JSON)
-                .entity(new DashboardModels.ErrorResponse(exception.getMessage()))
+                .entity(new ErrorResponse(exception.getMessage()))
                 .build();
     }
 }

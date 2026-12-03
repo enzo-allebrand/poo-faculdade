@@ -35,4 +35,8 @@ public class Categoria {
 
     public Long getUsuarioId() { return usuarioId; }
     public void setUsuarioId(Long usuarioId) { this.usuarioId = usuarioId; }
+
+    public Categoria copiar() {
+        return new Categoria(id, descricao, tipo, usuarioId);
+    }
 }

@@ -37,7 +37,7 @@ public class CategoriaRepository implements PanacheRepository<CategoriaEntity>, 
 
     @Override
     public Optional<Categoria> buscarCategoriaTransferencia(Long usuarioId) {
-        return find("usuario.id = ?1 and lower(descricao) like 'transfer%'", usuarioId)
+        return find("usuario.id = ?1 and tipo = 'A' and lower(descricao) like 'transfer%' order by id asc", usuarioId)
                 .firstResultOptional()
                 .map(PersistenceMapper::toDomain);
     }

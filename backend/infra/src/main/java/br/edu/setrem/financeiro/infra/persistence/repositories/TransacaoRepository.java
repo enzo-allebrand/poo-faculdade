@@ -12,6 +12,7 @@ import io.quarkus.hibernate.orm.panache.PanacheRepository;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.persistence.TypedQuery;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.HashMap;
 import java.util.List;
@@ -32,6 +33,28 @@ public class TransacaoRepository implements PanacheRepository<TransacaoEntity>, 
                 .getResultList()
                 .stream()
                 .map(PersistenceMapper::toDomain)
+                .toList();
+    }
+
+    @Override
+    public List<SaldoContaAgregado> agregarSaldosPorUsuario(Long usuarioId) {
+        List<Object[]> rows = getEntityManager()
+                .createQuery(
+                        "select t.conta.id, t.tipo, case when t.transferenciaId is not null then true else false end, coalesce(sum(t.valor), 0) " +
+                        "from TransacaoEntity t where t.usuario.id = :usuarioId " +
+                        "group by t.conta.id, t.tipo, case when t.transferenciaId is not null then true else false end",
+                        Object[].class
+                )
+                .setParameter("usuarioId", usuarioId)
+                .getResultList();
+
+        return rows.stream()
+                .map(r -> new SaldoContaAgregado(
+                        ((Number) r[0]).longValue(),
+                        (String) r[1],
+                        Boolean.TRUE.equals(r[2]),
+                        r[3] instanceof BigDecimal bd ? bd : new BigDecimal(r[3].toString())
+                ))
                 .toList();
     }
 
@@ -85,6 +108,13 @@ public class TransacaoRepository implements PanacheRepository<TransacaoEntity>, 
             query.setParameter(entry.getKey(), entry.getValue());
         }
 
+        if (filtro.size() != null && filtro.size() > 0) {
+            int safeSize = Math.min(filtro.size(), 200);
+            int safePage = (filtro.page() != null && filtro.page() >= 0) ? filtro.page() : 0;
+            query.setFirstResult(safePage * safeSize);
+            query.setMaxResults(safeSize);
+        }
+
         return query.getResultList().stream().map(PersistenceMapper::toDomain).toList();
     }
 
@@ -108,6 +138,11 @@ public class TransacaoRepository implements PanacheRepository<TransacaoEntity>, 
     @Override
     public boolean existePorCorrelationId(String correlationId) {
         return count("correlationId", correlationId) > 0;
+    }
+
+    @Override
+    public boolean existePorCorrelationIdEUsuario(String correlationId, Long usuarioId) {
+        return count("correlationId = ?1 and usuario.id = ?2", correlationId, usuarioId) > 0;
     }
 
     @Override

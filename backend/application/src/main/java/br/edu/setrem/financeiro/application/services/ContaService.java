@@ -1,7 +1,6 @@
 package br.edu.setrem.financeiro.application.services;
 
 import br.edu.setrem.financeiro.domain.entities.Conta;
-import br.edu.setrem.financeiro.domain.entities.Transacao;
 import br.edu.setrem.financeiro.domain.enums.TipoTransacaoEnum;
 import br.edu.setrem.financeiro.implementation.exceptions.ConflitoException;
 import br.edu.setrem.financeiro.implementation.exceptions.RecursoNaoEncontradoException;
@@ -14,6 +13,7 @@ import jakarta.inject.Inject;
 import jakarta.transaction.Transactional;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -36,16 +36,25 @@ public class ContaService implements IContaService {
     @Override
     public List<ContaModels.ContaSaldoDTO> listarComSaldos(Long usuarioId) {
         List<Conta> contas = contaRepository.listarPorUsuario(usuarioId);
-        List<Transacao> transacoes = transacaoRepository.listarPorUsuario(usuarioId);
+        List<ITransacaoRepository.SaldoContaAgregado> agregados = transacaoRepository.agregarSaldosPorUsuario(usuarioId);
+        return montarSaldos(contas, agregados);
+    }
 
+    public static List<ContaModels.ContaSaldoDTO> montarSaldos(
+            List<Conta> contas,
+            List<ITransacaoRepository.SaldoContaAgregado> agregados
+    ) {
         Map<Long, BigDecimal> receitasPorConta = new HashMap<>();
         Map<Long, BigDecimal> despesasPorConta = new HashMap<>();
 
-        for (Transacao t : transacoes) {
-            if (t.getTipo() == TipoTransacaoEnum.R) {
-                receitasPorConta.merge(t.getContaId(), t.getValor(), BigDecimal::add);
-            } else if (t.getTipo() == TipoTransacaoEnum.D) {
-                despesasPorConta.merge(t.getContaId(), t.getValor(), BigDecimal::add);
+        for (ITransacaoRepository.SaldoContaAgregado agg : agregados) {
+            if (agg.total() == null) {
+                continue;
+            }
+            if (TipoTransacaoEnum.R.name().equals(agg.tipo())) {
+                receitasPorConta.merge(agg.contaId(), agg.total(), BigDecimal::add);
+            } else if (TipoTransacaoEnum.D.name().equals(agg.tipo())) {
+                despesasPorConta.merge(agg.contaId(), agg.total(), BigDecimal::add);
             }
         }
 
@@ -63,7 +72,7 @@ public class ContaService implements IContaService {
     public ContaModels.ContaSaldoDTO criar(Long usuarioId, ContaModels.ContaRequest request) {
         Conta conta = new Conta();
         conta.setDescricao(request.descricao().trim());
-        conta.setSaldoInicial(request.saldoInicial() != null ? request.saldoInicial() : BigDecimal.ZERO);
+        conta.setSaldoInicial(normalizarValor(request.saldoInicial()));
         conta.setUsuarioId(usuarioId);
 
         Conta salva = contaRepository.salvar(conta);
@@ -80,14 +89,15 @@ public class ContaService implements IContaService {
     @Override
     @Transactional
     public ContaModels.ContaSaldoDTO atualizar(Long usuarioId, Long contaId, ContaModels.ContaRequest request) {
-        Conta conta = contaRepository.buscarPorIdEUsuario(contaId, usuarioId)
+        Conta existente = contaRepository.buscarPorIdEUsuario(contaId, usuarioId)
                 .orElseThrow(() -> new RecursoNaoEncontradoException("Conta não encontrada."));
 
-        conta.setDescricao(request.descricao().trim());
+        Conta copia = existente.copiar();
+        copia.setDescricao(request.descricao().trim());
         if (request.saldoInicial() != null) {
-            conta.setSaldoInicial(request.saldoInicial());
+            copia.setSaldoInicial(normalizarValor(request.saldoInicial()));
         }
-        contaRepository.salvar(conta);
+        contaRepository.salvar(copia);
 
         return listarComSaldos(usuarioId).stream()
                 .filter(c -> c.id().equals(contaId))
@@ -106,5 +116,12 @@ public class ContaService implements IContaService {
         }
 
         contaRepository.excluir(contaId, usuarioId);
+    }
+
+    private BigDecimal normalizarValor(BigDecimal valor) {
+        if (valor == null) {
+            return BigDecimal.ZERO.setScale(2, RoundingMode.UNNECESSARY);
+        }
+        return valor.scale() < 2 ? valor.setScale(2, RoundingMode.UNNECESSARY) : valor;
     }
 }
