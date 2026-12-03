@@ -2,7 +2,9 @@ package br.edu.setrem.financeiro.web.controllers;
 
 import br.edu.setrem.financeiro.implementation.models.AuthModels;
 import br.edu.setrem.financeiro.implementation.services.IAuthService;
+import br.edu.setrem.financeiro.web.security.AuthRateLimiter;
 import br.edu.setrem.financeiro.web.security.CurrentUserService;
+import io.vertx.ext.web.RoutingContext;
 import jakarta.annotation.security.PermitAll;
 import jakarta.annotation.security.RolesAllowed;
 import jakarta.inject.Inject;
@@ -12,6 +14,7 @@ import jakarta.ws.rs.GET;
 import jakarta.ws.rs.POST;
 import jakarta.ws.rs.Path;
 import jakarta.ws.rs.Produces;
+import jakarta.ws.rs.core.Context;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.NewCookie;
 import jakarta.ws.rs.core.Response;
@@ -27,6 +30,7 @@ public class AuthController {
 
     private final IAuthService authService;
     private final CurrentUserService currentUserService;
+    private final AuthRateLimiter rateLimiter;
 
     @ConfigProperty(name = "app.auth.cookie-name", defaultValue = "access_token")
     String cookieName;
@@ -38,15 +42,17 @@ public class AuthController {
     boolean cookieSecure;
 
     @Inject
-    public AuthController(IAuthService authService, CurrentUserService currentUserService) {
+    public AuthController(IAuthService authService, CurrentUserService currentUserService, AuthRateLimiter rateLimiter) {
         this.authService = authService;
         this.currentUserService = currentUserService;
+        this.rateLimiter = rateLimiter;
     }
 
     @POST
     @Path("register")
     @PermitAll
-    public Response register(@Valid AuthModels.RegisterRequest request) {
+    public Response register(@Valid AuthModels.RegisterRequest request, @Context RoutingContext routingContext) {
+        rateLimiter.verificarRegistro(routingContext);
         AuthModels.AuthResult result = authService.registrar(request);
         return Response.status(Response.Status.CREATED)
                 .entity(result.user())
@@ -57,7 +63,8 @@ public class AuthController {
     @POST
     @Path("login")
     @PermitAll
-    public Response login(@Valid AuthModels.LoginRequest request) {
+    public Response login(@Valid AuthModels.LoginRequest request, @Context RoutingContext routingContext) {
+        rateLimiter.verificarLogin(routingContext);
         AuthModels.AuthResult result = authService.autenticar(request);
         return Response.ok(result.user())
                 .cookie(buildAuthCookie(result.token(), cookieMaxAge))

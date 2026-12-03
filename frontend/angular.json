@@ -7,7 +7,7 @@
   },
   "newProjectRoot": "projects",
   "projects": {
-    "aula1": {
+    "financeiro-web": {
       "projectType": "application",
       "schematics": {},
       "root": "",
@@ -31,6 +31,14 @@
           },
           "configurations": {
             "production": {
+              "optimization": {
+                "scripts": true,
+                "styles": {
+                  "minify": true,
+                  "inlineCritical": false
+                },
+                "fonts": true
+              },
               "budgets": [
                 {
                   "type": "initial",
@@ -57,10 +65,10 @@
           "builder": "@angular/build:dev-server",
           "configurations": {
             "production": {
-              "buildTarget": "aula1:build:production"
+              "buildTarget": "financeiro-web:build:production"
             },
             "development": {
-              "buildTarget": "aula1:build:development"
+              "buildTarget": "financeiro-web:build:development"
             }
           },
           "defaultConfiguration": "development"

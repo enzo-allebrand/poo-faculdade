@@ -1,5 +1,6 @@
 **/target/
 .idea/
 .git/
-config/application.properties
+config/
+**/*.pem
 *.log

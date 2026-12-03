@@ -1,0 +1,77 @@
+# Referência da stack de produção na VPS (/opt/stack/apps/financeiro/docker-compose.yml)
+# Nenhum segredo deve ser versionado aqui; utilize um arquivo .env local (chmod 600)
+# e chaves RSA montadas em ./keys (chmod 700, privateKey.pem chmod 600).
+services:
+  kafka:
+    image: apache/kafka:3.9.0
+    container_name: kafka-financeiro
+    restart: unless-stopped
+    mem_limit: 640m
+    environment:
+      KAFKA_HEAP_OPTS: "-Xms256m -Xmx384m"
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_LISTENERS: PLAINTEXT://:9092,CONTROLLER://:9093
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka-financeiro:9092
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka-financeiro:9093
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+      KAFKA_NUM_PARTITIONS: 3
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "true"
+    volumes:
+      - kafka_financeiro_data:/var/lib/kafka/data
+    networks:
+      - financeiro_internal
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/kafka/bin/kafka-broker-api-versions.sh --bootstrap-server localhost:9092 >/dev/null 2>&1"]
+      interval: 10s
+      timeout: 10s
+      retries: 12
+      start_period: 25s
+
+  api:
+    image: ghcr.io/enzo-allebrand/financeiro-api:latest
+    container_name: financeiro-api
+    user: "1000:1000"
+    restart: unless-stopped
+    mem_limit: 384m
+    depends_on:
+      kafka:
+        condition: service_healthy
+    env_file:
+      - .env
+    volumes:
+      - ./keys:/app/keys:ro
+    networks:
+      - web_proxy
+      - db_internal
+      - financeiro_internal
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q --spider http://localhost:8080/q/health/live || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 25s
+
+  web:
+    image: ghcr.io/enzo-allebrand/financeiro-web:latest
+    container_name: financeiro-web
+    restart: unless-stopped
+    mem_limit: 64m
+    networks:
+      - web_proxy
+
+volumes:
+  kafka_financeiro_data:
+
+networks:
+  web_proxy:
+    external: true
+  db_internal:
+    external: true
+  financeiro_internal:
+    driver: bridge

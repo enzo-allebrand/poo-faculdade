@@ -47,12 +47,20 @@ public class TransacaoController {
             @QueryParam("tipo") String tipo,
             @QueryParam("dataInicio") String dataInicio,
             @QueryParam("dataFim") String dataFim,
-            @QueryParam("busca") String busca
+            @QueryParam("busca") String busca,
+            @QueryParam("page") Integer page,
+            @QueryParam("size") Integer size
     ) {
         TransacaoModels.TransacaoFiltro filtro = new TransacaoModels.TransacaoFiltro(
-                contaId, categoriaId, tipo, dataInicio, dataFim, busca
+                contaId, categoriaId, tipo, dataInicio, dataFim, busca, page, size
         );
         return transacaoService.listarFiltradas(currentUserService.requireUserId(), filtro);
+    }
+
+    @GET
+    @Path("status/{correlationId}")
+    public TransacaoModels.EventoProcessamentoStatusDTO status(@PathParam("correlationId") String correlationId) {
+        return transacaoService.consultarStatusEvento(currentUserService.requireUserId(), correlationId);
     }
 
     @POST

@@ -1,4 +1,5 @@
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { forkJoin } from 'rxjs';
@@ -14,6 +15,7 @@ import { FinanceiroService } from '../../services/financeiro.service';
 export class TransferenciaPage implements OnInit {
   private readonly financeiroService = inject(FinanceiroService);
   private readonly router = inject(Router);
+  private readonly destroyRef = inject(DestroyRef);
 
   readonly contas = signal<ContaSaldo[]>([]);
   readonly categorias = signal<Categoria[]>([]);
@@ -120,14 +122,36 @@ export class TransferenciaPage implements OnInit {
         datatransacao: this.datatransacao ? `${this.datatransacao}:00`.slice(0, 19) : undefined,
       })
       .subscribe({
-        next: () => {
-          this.saving.set(false);
-          this.feedback.set('Transferência registrada com sucesso.');
+        next: (res) => {
+          this.feedback.set('Transferência enviada para processamento...');
           this.valor = null;
-          setTimeout(() => {
-            this.carregarDados(true);
-            setTimeout(() => this.carregarDados(true), 800);
-          }, 400);
+          this.financeiroService
+            .aguardarProcessamento(res.correlationId)
+            .pipe(takeUntilDestroyed(this.destroyRef))
+            .subscribe({
+              next: (status) => {
+                this.saving.set(false);
+                if (status.status === 'PROCESSADO') {
+                  this.feedback.set('Transferência registrada com sucesso.');
+                  this.carregarDados(true);
+                } else if (status.status === 'ERRO') {
+                  this.feedback.set('');
+                  this.error.set(status.message || 'Falha ao processar a transferência.');
+                } else {
+                  this.feedback.set(
+                    'Transferência enviada para processamento. Atualize em instantes se os saldos ainda não refletirem.',
+                  );
+                  this.carregarDados(true);
+                }
+              },
+              error: () => {
+                this.saving.set(false);
+                this.feedback.set(
+                  'Transferência enviada para processamento. Atualize em instantes para conferir.',
+                );
+                this.carregarDados(true);
+              },
+            });
         },
         error: (err) => {
           this.saving.set(false);

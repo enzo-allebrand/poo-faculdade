@@ -1,5 +1,6 @@
 import { DatePipe } from '@angular/common';
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { forkJoin } from 'rxjs';
@@ -22,6 +23,7 @@ import { ConfirmDialogComponent } from '../../shared/confirm-dialog';
 export class TransacoesPage implements OnInit {
   private readonly financeiroService = inject(FinanceiroService);
   private readonly route = inject(ActivatedRoute);
+  private readonly destroyRef = inject(DestroyRef);
 
   readonly transacoes = signal<Transacao[]>([]);
   readonly contas = signal<ContaSaldo[]>([]);
@@ -205,20 +207,37 @@ export class TransacoesPage implements OnInit {
       return;
     }
 
-    const totalAntes = this.transacoes().length;
     this.financeiroService.criarTransacao(payload).subscribe({
-      next: () => {
-        this.saving.set(false);
-        this.feedback.set('Lançamento registrado com sucesso.');
+      next: (res) => {
+        this.feedback.set('Lançamento enviado para processamento...');
         this.limparFormulario();
-        setTimeout(() => {
-          this.atualizarContasELista(true);
-          setTimeout(() => {
-            if (this.transacoes().length === totalAntes) {
+        this.financeiroService
+          .aguardarProcessamento(res.correlationId)
+          .pipe(takeUntilDestroyed(this.destroyRef))
+          .subscribe({
+            next: (status) => {
+              this.saving.set(false);
+              if (status.status === 'PROCESSADO') {
+                this.feedback.set('Lançamento registrado com sucesso.');
+                this.atualizarContasELista(true);
+              } else if (status.status === 'ERRO') {
+                this.feedback.set('');
+                this.error.set(status.message || 'Falha ao processar o lançamento.');
+              } else {
+                this.feedback.set(
+                  'Lançamento enviado para processamento. Atualize em instantes se ainda não aparecer.',
+                );
+                this.atualizarContasELista(true);
+              }
+            },
+            error: () => {
+              this.saving.set(false);
+              this.feedback.set(
+                'Lançamento enviado para processamento. Atualize em instantes para conferir.',
+              );
               this.atualizarContasELista(true);
-            }
-          }, 800);
-        }, 400);
+            },
+          });
       },
       error: (err) => {
         this.saving.set(false);

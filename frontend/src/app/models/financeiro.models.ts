@@ -73,6 +73,8 @@ export interface TransacaoFiltro {
   dataInicio?: string;
   dataFim?: string;
   busca?: string;
+  page?: number | null;
+  size?: number | null;
 }
 
 export interface TransferenciaPayload {
@@ -93,6 +95,12 @@ export interface TransferenciaResponse {
 export interface EventoEnfileirado {
   status: string;
   correlationId: string;
+  message: string;
+}
+
+export interface EventoProcessamentoStatus {
+  correlationId: string;
+  status: 'PENDENTE' | 'PROCESSADO' | 'ERRO';
   message: string;
 }
 

@@ -53,15 +53,18 @@ public class CategoriaService implements ICategoriaService {
     @Override
     @Transactional
     public CategoriaModels.CategoriaDTO atualizar(Long usuarioId, Long categoriaId, CategoriaModels.CategoriaRequest request) {
-        Categoria categoria = categoriaRepository.buscarPorIdEUsuario(categoriaId, usuarioId)
+        Categoria existente = categoriaRepository.buscarPorIdEUsuario(categoriaId, usuarioId)
                 .orElseThrow(() -> new RecursoNaoEncontradoException("Categoria não encontrada."));
 
-        categoria.setDescricao(request.descricao().trim());
-        if (request.tipo() != null && !request.tipo().isBlank()) {
-            categoria.setTipo(resolverTipo(request.tipo()));
-        }
+        TipoCategoriaEnum novoTipo = (request.tipo() != null && !request.tipo().isBlank())
+                ? resolverTipo(request.tipo())
+                : existente.getTipo();
 
-        return CategoriaModels.CategoriaDTO.from(categoriaRepository.salvar(categoria));
+        Categoria copia = existente.copiar();
+        copia.setDescricao(request.descricao().trim());
+        copia.setTipo(novoTipo);
+
+        return CategoriaModels.CategoriaDTO.from(categoriaRepository.salvar(copia));
     }
 
     @Override

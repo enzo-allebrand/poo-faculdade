@@ -12,6 +12,6 @@ RUN npm run build
 FROM nginx:alpine AS runtime
 
 COPY nginx.conf /etc/nginx/conf.d/default.conf
-COPY --from=build /app/dist/aula1/browser /usr/share/nginx/html
+COPY --from=build /app/dist/financeiro-web/browser /usr/share/nginx/html
 
 EXPOSE 80

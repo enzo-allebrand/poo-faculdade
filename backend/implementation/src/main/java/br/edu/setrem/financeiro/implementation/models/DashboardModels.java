@@ -4,7 +4,7 @@ import java.math.BigDecimal;
 import java.util.List;
 
 /**
- * Resumo financeiro da tela inicial e payload padrão de erros.
+ * Resumo financeiro da tela inicial.
  */
 public final class DashboardModels {
 
@@ -18,8 +18,5 @@ public final class DashboardModels {
             List<ContaModels.ContaSaldoDTO> contas,
             List<TransacaoModels.TransacaoResponseDTO> ultimasTransacoes
     ) {
-    }
-
-    public record ErrorResponse(String message) {
     }
 }

@@ -1,5 +1,6 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
+import { Observable, last, switchMap, take, takeWhile, timer } from 'rxjs';
 import { API_BASE_URL } from '../core/api.config';
 import {
   Categoria,
@@ -8,6 +9,7 @@ import {
   ContaSaldo,
   DashboardResumo,
   EventoEnfileirado,
+  EventoProcessamentoStatus,
   Transacao,
   TransacaoFiltro,
   TransacaoPayload,
@@ -62,8 +64,29 @@ export class FinanceiroService {
     if (filtro.dataInicio) params = params.set('dataInicio', filtro.dataInicio);
     if (filtro.dataFim) params = params.set('dataFim', filtro.dataFim);
     if (filtro.busca?.trim()) params = params.set('busca', filtro.busca.trim());
+    if (filtro.page !== undefined && filtro.page !== null) params = params.set('page', filtro.page);
+    if (filtro.size !== undefined && filtro.size !== null) params = params.set('size', filtro.size);
 
     return this.http.get<Transacao[]>(`${API_BASE_URL}/Transacao/findAll`, { params });
+  }
+
+  consultarStatusTransacao(correlationId: string) {
+    return this.http.get<EventoProcessamentoStatus>(
+      `${API_BASE_URL}/Transacao/status/${encodeURIComponent(correlationId)}`,
+    );
+  }
+
+  aguardarProcessamento(
+    correlationId: string,
+    maxTentativas = 15,
+    intervaloMs = 300,
+  ): Observable<EventoProcessamentoStatus> {
+    return timer(200, intervaloMs).pipe(
+      take(maxTentativas),
+      switchMap(() => this.consultarStatusTransacao(correlationId)),
+      takeWhile((res) => res.status === 'PENDENTE', true),
+      last(),
+    );
   }
 
   criarTransacao(payload: TransacaoPayload) {

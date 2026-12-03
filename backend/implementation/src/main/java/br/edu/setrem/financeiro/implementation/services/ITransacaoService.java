@@ -15,4 +15,6 @@ public interface ITransacaoService {
     TransacaoModels.TransacaoResponseDTO atualizar(Long usuarioId, Long transacaoId, TransacaoModels.TransacaoRequest request);
     void excluir(Long usuarioId, Long transacaoId, boolean excluirPar);
     void processarEvento(TransacaoKafkaEvent evento);
+    void registrarFalhaEvento(String correlationId, Long usuarioId, String operacao, String mensagem);
+    TransacaoModels.EventoProcessamentoStatusDTO consultarStatusEvento(Long usuarioId, String correlationId);
 }

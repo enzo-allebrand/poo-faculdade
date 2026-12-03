@@ -2,6 +2,7 @@ package br.edu.setrem.financeiro.implementation.models;
 
 import br.edu.setrem.financeiro.domain.entities.Transacao;
 import jakarta.validation.constraints.DecimalMin;
+import jakarta.validation.constraints.Digits;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
@@ -25,6 +26,7 @@ public final class TransacaoModels {
 
             @NotNull(message = "Valor é obrigatório")
             @DecimalMin(value = "0.01", message = "Valor deve ser maior que zero")
+            @Digits(integer = 10, fraction = 2, message = "Valor deve ter no máximo 10 dígitos inteiros e 2 casas decimais")
             BigDecimal valor,
 
             @NotBlank(message = "Tipo é obrigatório")
@@ -47,8 +49,13 @@ public final class TransacaoModels {
             String tipo,
             String dataInicio,
             String dataFim,
-            String busca
+            String busca,
+            Integer page,
+            Integer size
     ) {
+        public TransacaoFiltro(Long contaId, Long categoriaId, String tipo, String dataInicio, String dataFim, String busca) {
+            this(contaId, categoriaId, tipo, dataInicio, dataFim, busca, null, null);
+        }
     }
 
     public record TransacaoResponseDTO(
@@ -90,9 +97,10 @@ public final class TransacaoModels {
 
             @NotNull(message = "Valor é obrigatório")
             @DecimalMin(value = "0.01", message = "Valor deve ser maior que zero")
+            @Digits(integer = 10, fraction = 2, message = "Valor deve ter no máximo 10 dígitos inteiros e 2 casas decimais")
             BigDecimal valor,
 
-            @Size(max = 500, message = "Descrição deve ter no máximo 500 caracteres")
+            @Size(max = 340, message = "Descrição da transferência deve ter no máximo 340 caracteres")
             String descricao,
 
             LocalDateTime datatransacao
@@ -102,6 +110,13 @@ public final class TransacaoModels {
     public record EventoEnfileiradoDTO(
             String status,
             String correlationId,
+            String message
+    ) {
+    }
+
+    public record EventoProcessamentoStatusDTO(
+            String correlationId,
+            String status,
             String message
     ) {
     }
