@@ -163,7 +163,7 @@ class TransacaoServiceTest {
             @Override public void excluirPorTransferencia(String transferenciaId, Long usuarioId) {}
         };
 
-        DashboardService dashboardService = new DashboardService(contaRepo, transRepo);
+        DashboardService dashboardService = new DashboardService(new ContaService(contaRepo, transRepo), transRepo);
         DashboardModels.DashboardResumoDTO resumo = dashboardService.montarResumo(10L);
 
         assertEquals(0, new BigDecimal("150.00").compareTo(resumo.saldoGeral()));
