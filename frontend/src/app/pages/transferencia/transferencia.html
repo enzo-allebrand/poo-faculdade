@@ -1,96 +1,88 @@
-<div class="page-header">
-  <div class="page-title-group">
-    <h1>Transferências</h1>
-    <p class="subtitle">Movimente valores entre suas contas com atualização automática dos saldos</p>
-  </div>
-</div>
-
-@if (error()) {
-  <div class="alert alert-error" role="alert">
-    <span>{{ error() }}</span>
-    <button type="button" class="alert-dismiss" (click)="error.set('')" aria-label="Fechar aviso">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="15" height="15">
-        <line x1="18" y1="6" x2="6" y2="18" />
-        <line x1="6" y1="6" x2="18" y2="18" />
-      </svg>
-    </button>
-  </div>
-}
-@if (feedback()) {
-  <div class="alert alert-success" role="status">
-    <div class="alert-body">
-      <span>{{ feedback() }}</span>
-      <button type="button" class="link-inline" (click)="irParaTransacoes()">Ver nos lançamentos</button>
+<div class="transfer-wrap">
+  <div class="page-header">
+    <div class="page-title-group">
+      <h1>Transferir</h1>
+      <p class="subtitle">Movimente valores entre suas contas</p>
     </div>
-    <button type="button" class="alert-dismiss" (click)="feedback.set('')" aria-label="Fechar aviso">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="15" height="15">
-        <line x1="18" y1="6" x2="6" y2="18" />
-        <line x1="6" y1="6" x2="18" y2="18" />
-      </svg>
-    </button>
   </div>
-}
 
-@if (loading()) {
-  <div class="card loading-state">
-    <span class="spinner"></span>
-    <span>Carregando contas disponíveis...</span>
-  </div>
-} @else if (contas().length < 2) {
-  <div class="card empty-state">
-    <p>É necessário ter pelo menos duas contas cadastradas para realizar uma transferência.</p>
-    <a routerLink="/contas" class="btn btn-primary">Cadastrar contas</a>
-  </div>
-} @else {
-  <div class="two-col-layout">
-    <div class="card">
-      <div class="card-head">
-        <h2>Nova transferência</h2>
-        <p class="card-sub">Registra automaticamente o débito na origem e o crédito no destino</p>
+  @if (error()) {
+    <div class="alert alert-error" role="alert">
+      <span>{{ error() }}</span>
+      <button type="button" class="alert-dismiss" (click)="error.set('')" aria-label="Fechar aviso">
+        ×
+      </button>
+    </div>
+  }
+  @if (feedback()) {
+    <div class="alert alert-success" role="status">
+      <div class="alert-body">
+        <span>{{ feedback() }}</span>
+        <button type="button" class="link-inline" (click)="irParaTransacoes()">Ver extrato</button>
       </div>
+      <button type="button" class="alert-dismiss" (click)="feedback.set('')" aria-label="Fechar aviso">
+        ×
+      </button>
+    </div>
+  }
 
+  @if (loading()) {
+    <div class="card loading-state">
+      <span class="spinner"></span>
+      <span>Carregando contas...</span>
+    </div>
+  } @else if (contas().length < 2) {
+    <div class="card empty-state">
+      <p>Cadastre ao menos duas contas para realizar transferências.</p>
+      <a routerLink="/contas" class="btn btn-primary btn-small">Ir para contas</a>
+    </div>
+  } @else {
+    <div class="card">
       <form (ngSubmit)="transferir()" class="form-stack">
-        <label class="field">
-          <span>Conta de origem</span>
-          <select name="contaOrigemId" [(ngModel)]="contaOrigemId" required>
-            @for (c of contas(); track c.id) {
-              <option [ngValue]="c.id">
-                {{ c.descricao }} ({{ formatBRL(c.saldoAtual) }})
-              </option>
-            }
-          </select>
-        </label>
+        <div class="transfer-route">
+          <label class="field">
+            <span>De</span>
+            <select name="contaOrigemId" [(ngModel)]="contaOrigemId" required>
+              @for (c of contas(); track c.id) {
+                <option [ngValue]="c.id">
+                  {{ c.descricao }} ({{ formatBRL(c.saldoAtual) }})
+                </option>
+              }
+            </select>
+          </label>
 
-        <div class="swap-row">
-          <button
-            type="button"
-            class="btn btn-secondary btn-small"
-            (click)="inverterContas()"
-            title="Inverter conta de origem e destino"
-          >
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <path d="M7 16V4m0 0L3 8m4-4l4 4" />
-              <path d="M17 8v12m0 0l4-4m-4 4l-4-4" />
-            </svg>
-            <span>Inverter contas</span>
-          </button>
+          <div class="swap-row">
+            <button
+              type="button"
+              class="swap-circle-btn"
+              (click)="inverterContas()"
+              title="Inverter origem e destino"
+              aria-label="Inverter origem e destino"
+            >
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M7 16V4m0 0L3 8m4-4l4 4" />
+                <path d="M17 8v12m0 0l4-4m-4 4l-4-4" />
+              </svg>
+            </button>
+          </div>
+
+          <label class="field">
+            <span>Para</span>
+            <select name="contaDestinoId" [(ngModel)]="contaDestinoId" required>
+              @for (c of contas(); track c.id) {
+                <option [ngValue]="c.id">
+                  {{ c.descricao }} ({{ formatBRL(c.saldoAtual) }})
+                </option>
+              }
+            </select>
+          </label>
         </div>
-
-        <label class="field">
-          <span>Conta de destino</span>
-          <select name="contaDestinoId" [(ngModel)]="contaDestinoId" required>
-            @for (c of contas(); track c.id) {
-              <option [ngValue]="c.id">
-                {{ c.descricao }} ({{ formatBRL(c.saldoAtual) }})
-              </option>
-            }
-          </select>
-        </label>
 
         <label class="field">
           <span>Valor (R$)</span>
           <input
             type="number"
+            class="input-amount num"
             step="0.01"
             min="0.01"
             max="9999999999.99"
@@ -101,104 +93,89 @@
           />
         </label>
 
-        <label class="field">
-          <span>Categoria (opcional)</span>
-          <select name="categoriaId" [(ngModel)]="categoriaId">
-            <option [ngValue]="null">Automática (Transferência)</option>
-            @for (cat of categoriasCompativeis(); track cat.id) {
-              <option [ngValue]="cat.id">{{ cat.descricao }}</option>
-            }
-          </select>
-        </label>
-
-        <label class="field">
-          <span>Descrição</span>
-          <input
-            type="text"
-            name="descricao"
-            maxlength="340"
-            [(ngModel)]="descricao"
-            placeholder="Ex.: Aplicação em reserva"
-          />
-        </label>
-
-        <label class="field">
-          <span>Data e hora</span>
-          <input type="datetime-local" name="datatransacao" [(ngModel)]="datatransacao" />
-        </label>
-
-        <button type="submit" class="btn btn-primary btn-full" [disabled]="saving()">
-          {{ saving() ? 'Processando transferência...' : 'Confirmar transferência' }}
-        </button>
-      </form>
-    </div>
-
-    <div class="stack-col">
-      @if (contaOrigem() && contaDestino() && contaOrigemId !== contaDestinoId) {
-        <div class="card">
-          <div class="card-head">
-            <h2>Simulação da movimentação</h2>
-            <p class="card-sub">Prévia dos saldos após a confirmação</p>
-          </div>
-
-          <div class="impact-box">
+        @if (contaOrigem() && contaDestino() && contaOrigemId !== contaDestinoId && valorNumerico() > 0) {
+          <div class="impact-strip">
             <div class="impact-item">
-              <div class="impact-label">
-                <strong>{{ contaOrigem()!.descricao }}</strong>
-                <small>Origem (saída)</small>
-              </div>
-              <div class="impact-values num">
+              <span class="impact-name">{{ contaOrigem()!.descricao }}</span>
+              <span class="impact-values num">
                 <span class="muted">{{ formatBRL(contaOrigem()!.saldoAtual) }}</span>
                 <span class="muted">→</span>
                 <span [class.negative]="saldoOrigemProjetado() < 0">
                   {{ formatBRL(saldoOrigemProjetado()) }}
                 </span>
-              </div>
+              </span>
             </div>
 
             <div class="impact-item">
-              <div class="impact-label">
-                <strong>{{ contaDestino()!.descricao }}</strong>
-                <small>Destino (entrada)</small>
-              </div>
-              <div class="impact-values num">
+              <span class="impact-name">{{ contaDestino()!.descricao }}</span>
+              <span class="impact-values num">
                 <span class="muted">{{ formatBRL(contaDestino()!.saldoAtual) }}</span>
                 <span class="muted">→</span>
-                <span [class.positive]="valorNumerico() > 0" [class.negative]="saldoDestinoProjetado() < 0">
+                <span class="positive">
                   {{ formatBRL(saldoDestinoProjetado()) }}
                 </span>
-              </div>
+              </span>
             </div>
           </div>
 
-          @if (valorNumerico() > 0 && saldoOrigemProjetado() < 0) {
+          @if (saldoOrigemProjetado() < 0) {
             <div class="alert alert-warning" style="margin-bottom: 0;">
-              <span>Atenção: o saldo da conta de origem ficará negativo após esta transferência.</span>
+              <span>O saldo de {{ contaOrigem()!.descricao }} ficará negativo após esta transferência.</span>
             </div>
           }
-        </div>
-      }
+        }
 
-      <div class="card">
-        <div class="card-head">
-          <h2>Saldos atuais</h2>
-          <p class="card-sub">Posição disponível em cada conta cadastrada</p>
-        </div>
+        <button
+          type="button"
+          class="details-toggle"
+          (click)="detalhesOpen.set(!detalhesOpen())"
+        >
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            @if (detalhesOpen()) {
+              <polyline points="18 15 12 9 6 15" />
+            } @else {
+              <polyline points="6 9 12 15 18 9" />
+            }
+          </svg>
+          <span>{{ detalhesOpen() ? 'Ocultar detalhes' : 'Mais opções (descrição, categoria, data)' }}</span>
+        </button>
 
-        <div class="account-list-compact">
-          @for (c of contas(); track c.id) {
-            <div
-              class="account-row"
-              [class.account-row-selected]="c.id === contaOrigemId || c.id === contaDestinoId"
-            >
-              <span>{{ c.descricao }}</span>
-              <strong class="num" [class.negative]="c.saldoAtual < 0">
-                {{ formatBRL(c.saldoAtual) }}
-              </strong>
+        @if (detalhesOpen()) {
+          <div class="form-stack">
+            <label class="field">
+              <span>Descrição</span>
+              <input
+                type="text"
+                name="descricao"
+                maxlength="340"
+                [(ngModel)]="descricao"
+                placeholder="Ex.: Aplicação em reserva"
+              />
+            </label>
+
+            <div class="form-row-2">
+              <label class="field">
+                <span>Categoria</span>
+                <select name="categoriaId" [(ngModel)]="categoriaId">
+                  <option [ngValue]="null">Automática</option>
+                  @for (cat of categoriasCompativeis(); track cat.id) {
+                    <option [ngValue]="cat.id">{{ cat.descricao }}</option>
+                  }
+                </select>
+              </label>
+
+              <label class="field">
+                <span>Data e hora</span>
+                <input type="datetime-local" name="datatransacao" [(ngModel)]="datatransacao" />
+              </label>
             </div>
-          }
-        </div>
-      </div>
+          </div>
+        }
+
+        <button type="submit" class="btn btn-primary btn-full btn-lg" [disabled]="saving()">
+          {{ saving() ? 'Transferindo...' : 'Confirmar transferência' }}
+        </button>
+      </form>
     </div>
-  </div>
-}
+  }
+</div>

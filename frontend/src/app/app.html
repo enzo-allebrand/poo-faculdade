@@ -1,156 +1,58 @@
 @if (authService.user(); as user) {
   <div class="app-shell">
-    <header class="mobile-header">
-      <button
-        type="button"
-        class="icon-btn"
-        (click)="toggleMobileMenu()"
-        aria-label="Abrir menu de navegação"
-      >
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-          <line x1="3" y1="6" x2="21" y2="6" />
-          <line x1="3" y1="12" x2="21" y2="12" />
-          <line x1="3" y1="18" x2="21" y2="18" />
-        </svg>
-      </button>
-
-      <a routerLink="/" class="brand" (click)="closeMobileMenu()">
-        <span class="brand-mark" aria-hidden="true">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M6 7l6 11 6-11" />
-          </svg>
-        </span>
-        <span class="brand-name">Verba</span>
-      </a>
-
-      <button
-        type="button"
-        class="icon-btn"
-        (click)="themeService.toggle()"
-        [attr.aria-label]="themeService.theme() === 'dark' ? 'Ativar tema claro' : 'Ativar tema escuro'"
-      >
-        @if (themeService.theme() === 'dark') {
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <circle cx="12" cy="12" r="4" />
-            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
-          </svg>
-        } @else {
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
-          </svg>
-        }
-      </button>
-    </header>
-
-    @if (mobileMenuOpen()) {
-      <div class="sidebar-backdrop" (click)="closeMobileMenu()"></div>
-    }
-
-    <aside class="sidebar" [class.sidebar-open]="mobileMenuOpen()">
-      <div class="sidebar-top">
-        <a routerLink="/" class="brand" (click)="closeMobileMenu()">
-          <span class="brand-mark" aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M6 7l6 11 6-11" />
-            </svg>
-          </span>
-          <span class="brand-copy">
-            <span class="brand-name">Verba</span>
-            <span class="brand-caption">Gestão Financeira</span>
-          </span>
+    <header class="topbar">
+      <div class="topbar-inner">
+        <a routerLink="/" class="brand" aria-label="Página inicial">
+          <app-brand-logo />
         </a>
-      </div>
 
-      <nav class="sidebar-nav" aria-label="Navegação principal">
-        <div class="nav-group">
-          <span class="nav-group-label">Principal</span>
+        <nav class="topnav" aria-label="Navegação principal">
           <a
             routerLink="/"
             routerLinkActive="active"
             [routerLinkActiveOptions]="{ exact: true }"
-            (click)="closeMobileMenu()"
           >
-            <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
-              <rect x="3" y="3" width="7" height="9" rx="1.5" />
-              <rect x="14" y="3" width="7" height="5" rx="1.5" />
-              <rect x="14" y="12" width="7" height="9" rx="1.5" />
-              <rect x="3" y="16" width="7" height="5" rx="1.5" />
-            </svg>
-            <span>Visão Geral</span>
+            Início
           </a>
+          <a routerLink="/transacoes" routerLinkActive="active">Extrato</a>
+          <a routerLink="/transferencia" routerLinkActive="active">Transferir</a>
+          <a routerLink="/contas" routerLinkActive="active">Contas</a>
+          <a routerLink="/categorias" routerLinkActive="active">Categorias</a>
+        </nav>
 
-          <a routerLink="/transacoes" routerLinkActive="active" (click)="closeMobileMenu()">
-            <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
-              <path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01" />
-            </svg>
-            <span>Lançamentos</span>
-          </a>
-
-          <a routerLink="/transferencia" routerLinkActive="active" (click)="closeMobileMenu()">
-            <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
-              <path d="M17 3l4 4-4 4" />
-              <path d="M3 7h18" />
-              <path d="M7 21l-4-4 4-4" />
-              <path d="M21 17H3" />
-            </svg>
-            <span>Transferências</span>
-          </a>
-        </div>
-
-        <div class="nav-group">
-          <span class="nav-group-label">Cadastros</span>
-          <a routerLink="/contas" routerLinkActive="active" (click)="closeMobileMenu()">
-            <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
-              <rect x="2" y="5" width="20" height="14" rx="2" />
-              <line x1="2" y1="10" x2="22" y2="10" />
-            </svg>
-            <span>Contas</span>
-          </a>
-
-          <a routerLink="/categorias" routerLinkActive="active" (click)="closeMobileMenu()">
-            <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
-              <path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z" />
-              <line x1="7" y1="7" x2="7.01" y2="7" />
-            </svg>
-            <span>Categorias</span>
-          </a>
-        </div>
-      </nav>
-
-      <div class="sidebar-footer">
-        <button
-          type="button"
-          class="sidebar-action"
-          (click)="themeService.toggle()"
-        >
-          @if (themeService.theme() === 'dark') {
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
-              <circle cx="12" cy="12" r="4" />
-              <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
-            </svg>
-            <span>Tema claro</span>
-          } @else {
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
-              <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
-            </svg>
-            <span>Tema escuro</span>
-          }
-        </button>
-
-        <div class="user-card">
-          <span class="user-avatar">{{ getInitials(user.nome) }}</span>
-          <div class="user-meta">
-            <span class="user-name">{{ user.nome }}</span>
-            <span class="user-email">{{ user.email }}</span>
-          </div>
+        <div class="topbar-actions">
           <button
             type="button"
-            class="logout-icon-btn"
+            class="icon-btn"
+            (click)="themeService.toggle()"
+            [attr.aria-label]="themeService.theme() === 'dark' ? 'Ativar tema claro' : 'Ativar tema escuro'"
+            [title]="themeService.theme() === 'dark' ? 'Tema claro' : 'Tema escuro'"
+          >
+            @if (themeService.theme() === 'dark') {
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
+                <circle cx="12" cy="12" r="4" />
+                <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
+              </svg>
+            } @else {
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
+                <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+              </svg>
+            }
+          </button>
+
+          <div class="user-pill" [title]="user.nome + ' (' + user.email + ')'">
+            <span class="user-avatar">{{ getInitials(user.nome) }}</span>
+            <span class="user-first-name">{{ getFirstName(user.nome) }}</span>
+          </div>
+
+          <button
+            type="button"
+            class="icon-btn icon-btn-logout"
             (click)="authService.logout()"
             title="Sair da conta"
             aria-label="Sair da conta"
           >
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
               <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
               <polyline points="16 17 21 12 16 7" />
               <line x1="21" y1="12" x2="9" y2="12" />
@@ -158,33 +60,84 @@
           </button>
         </div>
       </div>
-    </aside>
+    </header>
 
     <div class="app-content">
       <main class="container">
         <router-outlet />
       </main>
     </div>
+
+    <nav class="bottom-nav" aria-label="Navegação mobile">
+      <a
+        routerLink="/"
+        routerLinkActive="active"
+        [routerLinkActiveOptions]="{ exact: true }"
+      >
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
+          <path d="M3 10.5L12 3l9 7.5" />
+          <path d="M5 9.5V19a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9.5" />
+        </svg>
+        <span>Início</span>
+      </a>
+
+      <a routerLink="/transacoes" routerLinkActive="active">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
+          <line x1="8" y1="6" x2="21" y2="6" />
+          <line x1="8" y1="12" x2="21" y2="12" />
+          <line x1="8" y1="18" x2="21" y2="18" />
+          <circle cx="4" cy="6" r="1" fill="currentColor" stroke="none" />
+          <circle cx="4" cy="12" r="1" fill="currentColor" stroke="none" />
+          <circle cx="4" cy="18" r="1" fill="currentColor" stroke="none" />
+        </svg>
+        <span>Extrato</span>
+      </a>
+
+      <a routerLink="/transferencia" routerLinkActive="active">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
+          <path d="M17 3l4 4-4 4" />
+          <path d="M3 7h18" />
+          <path d="M7 21l-4-4 4-4" />
+          <path d="M21 17H3" />
+        </svg>
+        <span>Transferir</span>
+      </a>
+
+      <a routerLink="/contas" routerLinkActive="active">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
+          <rect x="2" y="5" width="20" height="14" rx="2.5" />
+          <line x1="2" y1="10" x2="22" y2="10" />
+        </svg>
+        <span>Contas</span>
+      </a>
+
+      <a routerLink="/categorias" routerLinkActive="active">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
+          <path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z" />
+          <circle cx="7" cy="7" r="1" fill="currentColor" stroke="none" />
+        </svg>
+        <span>Categorias</span>
+      </a>
+    </nav>
   </div>
 } @else {
   <div class="auth-theme-toggle">
     <button
       type="button"
-      class="btn btn-secondary btn-small"
+      class="icon-btn"
       (click)="themeService.toggle()"
       [attr.aria-label]="themeService.theme() === 'dark' ? 'Mudar para tema claro' : 'Mudar para tema escuro'"
+      [title]="themeService.theme() === 'dark' ? 'Tema claro' : 'Tema escuro'"
     >
       @if (themeService.theme() === 'dark') {
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
           <circle cx="12" cy="12" r="4" />
           <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
         </svg>
-        <span>Claro</span>
       } @else {
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
           <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
         </svg>
-        <span>Escuro</span>
       }
     </button>
   </div>

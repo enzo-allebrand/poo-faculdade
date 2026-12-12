@@ -1,4 +1,4 @@
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, HostListener, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { extractErrorMessage, formatCurrencyBRL } from '../../core/format.utils';
@@ -21,18 +21,10 @@ export class ContasPage implements OnInit {
   readonly error = signal('');
   readonly feedback = signal('');
   readonly editandoId = signal<number | null>(null);
+  readonly formOpen = signal(false);
   readonly contaParaExcluir = signal<ContaSaldo | null>(null);
   readonly formatBRL = formatCurrencyBRL;
 
-  readonly totalSaldoInicial = computed(() =>
-    this.contas().reduce((acc, c) => acc + Number(c.saldoInicial), 0),
-  );
-  readonly totalReceitas = computed(() =>
-    this.contas().reduce((acc, c) => acc + Number(c.totalReceitas), 0),
-  );
-  readonly totalDespesas = computed(() =>
-    this.contas().reduce((acc, c) => acc + Number(c.totalDespesas), 0),
-  );
   readonly totalSaldoAtual = computed(() =>
     this.contas().reduce((acc, c) => acc + Number(c.saldoAtual), 0),
   );
@@ -46,8 +38,32 @@ export class ContasPage implements OnInit {
   descricao = '';
   saldoInicial = 0;
 
+  @HostListener('document:keydown.escape')
+  onEscape(): void {
+    if (this.formOpen() && !this.saving()) {
+      this.fecharFormulario();
+    }
+  }
+
   ngOnInit(): void {
     this.carregar();
+  }
+
+  abrirNova(): void {
+    this.limparFormulario();
+    this.error.set('');
+    this.formOpen.set(true);
+  }
+
+  fecharFormulario(): void {
+    this.formOpen.set(false);
+    this.limparFormulario();
+  }
+
+  onBackdropClick(event: MouseEvent): void {
+    if (event.target === event.currentTarget && !this.saving()) {
+      this.fecharFormulario();
+    }
   }
 
   carregar(): void {
@@ -89,7 +105,7 @@ export class ContasPage implements OnInit {
       next: () => {
         this.saving.set(false);
         this.feedback.set(id ? 'Conta atualizada com sucesso.' : 'Conta cadastrada com sucesso.');
-        this.limparFormulario();
+        this.fecharFormulario();
         this.carregar();
       },
       error: (err) => {
@@ -105,6 +121,7 @@ export class ContasPage implements OnInit {
     this.saldoInicial = conta.saldoInicial;
     this.error.set('');
     this.feedback.set('');
+    this.formOpen.set(true);
   }
 
   solicitarExclusao(conta: ContaSaldo): void {
@@ -127,7 +144,7 @@ export class ContasPage implements OnInit {
         this.deleting.set(false);
         this.contaParaExcluir.set(null);
         if (this.editandoId() === conta.id) {
-          this.limparFormulario();
+          this.fecharFormulario();
         }
         this.feedback.set('Conta excluída com sucesso.');
         this.carregar();

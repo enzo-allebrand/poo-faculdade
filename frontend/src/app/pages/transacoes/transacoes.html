@@ -1,29 +1,19 @@
 <div class="page-header">
   <div class="page-title-group">
-    <h1>Lançamentos</h1>
-    <p class="subtitle">Registre receitas e despesas e consulte o histórico por período</p>
+    <h1>Extrato</h1>
   </div>
   <div class="header-actions">
-    <button type="button" class="btn btn-secondary" (click)="buscarTransacoes()" [disabled]="loading()">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-        <polyline points="23 4 23 10 17 10" />
-        <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10" />
+    <button type="button" class="btn btn-primary" (click)="abrirNovo()">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+        <line x1="12" y1="5" x2="12" y2="19" />
+        <line x1="5" y1="12" x2="19" y2="12" />
       </svg>
-      <span>Atualizar</span>
+      <span>Novo lançamento</span>
     </button>
-    <a routerLink="/transferencia" class="btn btn-secondary">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-        <path d="M17 3l4 4-4 4" />
-        <path d="M3 7h18" />
-        <path d="M7 21l-4-4 4-4" />
-        <path d="M21 17H3" />
-      </svg>
-      <span>Transferência</span>
-    </a>
   </div>
 </div>
 
-@if (error()) {
+@if (error() && !formOpen()) {
   <div class="alert alert-error" role="alert">
     <span>{{ error() }}</span>
     <button type="button" class="alert-dismiss" (click)="error.set('')" aria-label="Fechar aviso">
@@ -46,27 +36,312 @@
   </div>
 }
 
-<div class="two-col-layout">
-  <div class="card" [class.card-editing]="editandoId() !== null">
-    <div class="card-head">
-      <h2>{{ editandoId() ? 'Editar lançamento' : 'Novo lançamento' }}</h2>
-      <p class="card-sub">
-        {{
-          editandoId()
-            ? 'Altere os campos desejados e salve a atualização'
-            : 'Preencha os dados para registrar uma receita ou despesa'
-        }}
-      </p>
+<div class="toolbar-bar">
+  <div class="search-box">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+      <circle cx="11" cy="11" r="8" />
+      <line x1="21" y1="21" x2="16.65" y2="16.65" />
+    </svg>
+    <input
+      type="text"
+      [(ngModel)]="filtroBusca"
+      (keyup.enter)="buscarTransacoes()"
+      placeholder="Buscar movimentação..."
+      aria-label="Buscar movimentação"
+    />
+  </div>
+
+  <div class="filter-pills" role="tablist" aria-label="Filtrar por tipo">
+    <button
+      type="button"
+      class="filter-pill"
+      [class.active]="filtroTipo === ''"
+      (click)="definirFiltroTipo('')"
+    >
+      Todos
+    </button>
+    <button
+      type="button"
+      class="filter-pill"
+      [class.active]="filtroTipo === 'R'"
+      (click)="definirFiltroTipo('R')"
+    >
+      Entradas
+    </button>
+    <button
+      type="button"
+      class="filter-pill"
+      [class.active]="filtroTipo === 'D'"
+      (click)="definirFiltroTipo('D')"
+    >
+      Saídas
+    </button>
+  </div>
+
+  <button
+    type="button"
+    class="filter-pill"
+    [class.active]="filtrosOpen() || filtrosExtrasAtivos() > 0"
+    (click)="filtrosOpen.set(!filtrosOpen())"
+  >
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+      <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3" />
+    </svg>
+    <span>Filtros{{ filtrosExtrasAtivos() > 0 ? ' (' + filtrosExtrasAtivos() + ')' : '' }}</span>
+  </button>
+</div>
+
+@if (filtrosOpen()) {
+  <div class="card filter-panel">
+    <div class="filters-grid">
+      <label class="field">
+        <span>Conta</span>
+        <select [(ngModel)]="filtroContaId" (ngModelChange)="buscarTransacoes()">
+          <option [ngValue]="null">Todas as contas</option>
+          @for (c of contas(); track c.id) {
+            <option [ngValue]="c.id">{{ c.descricao }}</option>
+          }
+        </select>
+      </label>
+
+      <label class="field">
+        <span>Categoria</span>
+        <select [(ngModel)]="filtroCategoriaId" (ngModelChange)="buscarTransacoes()">
+          <option [ngValue]="null">Todas as categorias</option>
+          @for (cat of categorias(); track cat.id) {
+            <option [ngValue]="cat.id">{{ cat.descricao }}</option>
+          }
+        </select>
+      </label>
+
+      <label class="field">
+        <span>Data inicial</span>
+        <input type="date" [(ngModel)]="filtroDataInicio" (ngModelChange)="buscarTransacoes()" />
+      </label>
+
+      <label class="field">
+        <span>Data final</span>
+        <input type="date" [(ngModel)]="filtroDataFim" (ngModelChange)="buscarTransacoes()" />
+      </label>
     </div>
 
-    @if (contas().length === 0) {
-      <div class="alert alert-info">
-        <span>Cadastre ao menos uma <a routerLink="/contas" class="link-inline">conta</a> antes de registrar lançamentos.</span>
+    <div class="filter-panel-foot">
+      @if (temQualquerFiltro()) {
+        <button type="button" class="btn btn-secondary btn-small" (click)="limparFiltros()">
+          Limpar filtros
+        </button>
+      }
+      <button type="button" class="btn btn-primary btn-small" (click)="buscarTransacoes()">
+        Aplicar
+      </button>
+    </div>
+  </div>
+}
+
+@if (filtroContaId || filtroCategoriaId || filtroDataInicio || filtroDataFim) {
+  <div class="active-chips">
+    @if (filtroContaId && nomeContaFiltro()) {
+      <span class="chip">
+        <span>Conta: {{ nomeContaFiltro() }}</span>
+        <button type="button" (click)="filtroContaId = null; buscarTransacoes()" aria-label="Remover filtro de conta">
+          ×
+        </button>
+      </span>
+    }
+    @if (filtroCategoriaId && nomeCategoriaFiltro()) {
+      <span class="chip">
+        <span>Categoria: {{ nomeCategoriaFiltro() }}</span>
+        <button type="button" (click)="filtroCategoriaId = null; buscarTransacoes()" aria-label="Remover filtro de categoria">
+          ×
+        </button>
+      </span>
+    }
+    @if (filtroDataInicio || filtroDataFim) {
+      <span class="chip">
+        <span>Período: {{ filtroDataInicio || '...' }} até {{ filtroDataFim || '...' }}</span>
+        <button
+          type="button"
+          (click)="filtroDataInicio = ''; filtroDataFim = ''; buscarTransacoes()"
+          aria-label="Remover filtro de período"
+        >
+          ×
+        </button>
+      </span>
+    }
+  </div>
+}
+
+<div class="summary-strip">
+  <div class="summary-strip-item">
+    <span>Entradas</span>
+    <strong class="num positive">+{{ formatBRL(totalReceitasFiltradas()) }}</strong>
+  </div>
+  <div class="summary-strip-item">
+    <span>Saídas</span>
+    <strong class="num negative">-{{ formatBRL(totalDespesasFiltradas()) }}</strong>
+  </div>
+  <div class="summary-strip-item">
+    <span>Saldo</span>
+    <strong
+      class="num"
+      [class.positive]="saldoFiltrado() > 0"
+      [class.negative]="saldoFiltrado() < 0"
+    >
+      {{ formatBRL(saldoFiltrado()) }}
+    </strong>
+  </div>
+</div>
+
+<div class="card card-flush">
+  @if (loading()) {
+    <div class="loading-state">
+      <span class="spinner"></span>
+      <span>Carregando extrato...</span>
+    </div>
+  } @else if (transacoes().length === 0) {
+    <div class="empty-state">
+      <p>Nenhum lançamento encontrado.</p>
+      @if (temQualquerFiltro()) {
+        <button type="button" class="btn btn-secondary btn-small" (click)="limparFiltros()">
+          Limpar filtros
+        </button>
+      } @else {
+        <button type="button" class="btn btn-primary btn-small" (click)="abrirNovo()">
+          Registrar lançamento
+        </button>
+      }
+    </div>
+  } @else {
+    <div class="feed-list">
+      @for (t of transacoes(); track t.id) {
+        <div class="feed-row" [class.feed-row-editing]="editandoId() === t.id">
+          <div class="feed-left">
+            <span
+              class="feed-icon"
+              [class.feed-icon-transfer]="!!t.transferenciaId"
+              [class.feed-icon-income]="!t.transferenciaId && t.tipo === 'R'"
+              [class.feed-icon-expense]="!t.transferenciaId && t.tipo === 'D'"
+              aria-hidden="true"
+            >
+              @if (t.transferenciaId) {
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M17 3l4 4-4 4" />
+                  <path d="M3 7h18" />
+                  <path d="M7 21l-4-4 4-4" />
+                  <path d="M21 17H3" />
+                </svg>
+              } @else if (t.tipo === 'R') {
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1">
+                  <line x1="7" y1="17" x2="17" y2="7" />
+                  <polyline points="7 7 17 7 17 17" />
+                </svg>
+              } @else {
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1">
+                  <line x1="7" y1="7" x2="17" y2="17" />
+                  <polyline points="17 7 17 17 7 17" />
+                </svg>
+              }
+            </span>
+
+            <div class="feed-body">
+              <div class="feed-title-line">
+                <span class="feed-title">{{ t.descricao }}</span>
+                @if (t.transferenciaId) {
+                  <span class="badge badge-transfer">Transferência</span>
+                }
+              </div>
+              <span class="feed-meta">
+                {{ t.categoriaDescricao }} · {{ t.contaDescricao }} · {{ t.datatransacao | date: 'dd/MM/yyyy HH:mm' }}
+              </span>
+            </div>
+          </div>
+
+          <div class="feed-right">
+            <span
+              class="feed-amount num"
+              [class.positive]="t.tipo === 'R'"
+              [class.negative]="t.tipo === 'D'"
+            >
+              {{ t.tipo === 'R' ? '+' : '-' }} {{ formatBRL(t.valor) }}
+            </span>
+
+            <div class="row-actions">
+              @if (!t.transferenciaId) {
+                <button
+                  type="button"
+                  class="row-icon-btn"
+                  (click)="editar(t)"
+                  title="Editar"
+                  aria-label="Editar lançamento"
+                >
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
+                    <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
+                    <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" />
+                  </svg>
+                </button>
+              }
+              <button
+                type="button"
+                class="row-icon-btn row-icon-btn-danger"
+                (click)="solicitarExclusao(t)"
+                title="Excluir"
+                aria-label="Excluir lançamento"
+              >
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
+                  <polyline points="3 6 5 6 21 6" />
+                  <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
+                  <path d="M10 11v6M14 11v6" />
+                  <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2" />
+                </svg>
+              </button>
+            </div>
+          </div>
+        </div>
+      }
+    </div>
+  }
+</div>
+
+@if (formOpen()) {
+  <div
+    class="modal-backdrop sheet-backdrop"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="tx-sheet-title"
+    (click)="onBackdropClick($event)"
+  >
+    <div class="modal-dialog">
+      <div class="sheet-head">
+        <h2 id="tx-sheet-title">{{ editandoId() ? 'Editar lançamento' : 'Novo lançamento' }}</h2>
+        <button
+          type="button"
+          class="row-icon-btn"
+          (click)="fecharFormulario()"
+          [disabled]="saving()"
+          aria-label="Fechar"
+        >
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <line x1="18" y1="6" x2="6" y2="18" />
+            <line x1="6" y1="6" x2="18" y2="18" />
+          </svg>
+        </button>
       </div>
-    } @else {
-      <form (ngSubmit)="salvar()" class="form-stack">
-        <div class="field">
-          <span>Tipo</span>
+
+      @if (error()) {
+        <div class="alert alert-error" role="alert">
+          <span>{{ error() }}</span>
+          <button type="button" class="alert-dismiss" (click)="error.set('')" aria-label="Fechar aviso">
+            ×
+          </button>
+        </div>
+      }
+
+      @if (contas().length === 0) {
+        <div class="alert alert-info" style="margin-bottom: 0;">
+          <span>Cadastre ao menos uma <a routerLink="/contas" class="link-inline" (click)="fecharFormulario()">conta</a> antes de registrar lançamentos.</span>
+        </div>
+      } @else {
+        <form (ngSubmit)="salvar()" class="form-stack">
           <div class="segmented" role="radiogroup" aria-label="Tipo do lançamento">
             <button
               type="button"
@@ -83,263 +358,85 @@
               Receita
             </button>
           </div>
-        </div>
 
-        <label class="field">
-          <span>Descrição</span>
-          <input
-            type="text"
-            name="descricao"
-            maxlength="500"
-            [(ngModel)]="descricao"
-            required
-            placeholder="Ex.: Supermercado, Salário, Aluguel"
-          />
-        </label>
+          <label class="field">
+            <span>Valor (R$)</span>
+            <input
+              type="number"
+              class="input-amount num"
+              step="0.01"
+              min="0.01"
+              max="9999999999.99"
+              name="valor"
+              [(ngModel)]="valor"
+              required
+              placeholder="0,00"
+            />
+          </label>
 
-        <label class="field">
-          <span>Valor (R$)</span>
-          <input
-            type="number"
-            step="0.01"
-            min="0.01"
-            max="9999999999.99"
-            name="valor"
-            [(ngModel)]="valor"
-            required
-            placeholder="0,00"
-          />
-        </label>
+          <label class="field">
+            <span>Descrição</span>
+            <input
+              type="text"
+              name="descricao"
+              maxlength="500"
+              [(ngModel)]="descricao"
+              required
+              placeholder="Ex.: Supermercado, Salário"
+            />
+          </label>
 
-        <label class="field">
-          <span>Conta</span>
-          <select name="contaId" [(ngModel)]="contaId" required>
-            @for (c of contas(); track c.id) {
-              <option [ngValue]="c.id">{{ c.descricao }} ({{ formatBRL(c.saldoAtual) }})</option>
-            }
-          </select>
-        </label>
+          <div class="form-row-2">
+            <label class="field">
+              <span>Conta</span>
+              <select name="contaId" [(ngModel)]="contaId" required>
+                @for (c of contas(); track c.id) {
+                  <option [ngValue]="c.id">{{ c.descricao }} ({{ formatBRL(c.saldoAtual) }})</option>
+                }
+              </select>
+            </label>
 
-        <label class="field">
-          <span>Categoria</span>
-          @if (categoriasCompativeis().length === 0) {
-            <div class="alert alert-warning" style="margin-bottom: 0;">
-              <span>
-                Nenhuma categoria disponível para {{ tipo() === 'R' ? 'receitas' : 'despesas' }}.
-                <a routerLink="/categorias" class="link-inline">Cadastrar categoria</a>
-              </span>
-            </div>
-          } @else {
-            <select name="categoriaId" [(ngModel)]="categoriaId" required>
-              @for (cat of categoriasCompativeis(); track cat.id) {
-                <option [ngValue]="cat.id">{{ cat.descricao }}</option>
+            <label class="field">
+              <span>Categoria</span>
+              @if (categoriasCompativeis().length === 0) {
+                <div class="alert alert-warning" style="margin-bottom: 0; padding: 0.45rem 0.65rem; font-size: 0.78rem;">
+                  <span>
+                    Sem categoria.
+                    <a routerLink="/categorias" class="link-inline" (click)="fecharFormulario()">Criar</a>
+                  </span>
+                </div>
+              } @else {
+                <select name="categoriaId" [(ngModel)]="categoriaId" required>
+                  @for (cat of categoriasCompativeis(); track cat.id) {
+                    <option [ngValue]="cat.id">{{ cat.descricao }}</option>
+                  }
+                </select>
               }
-            </select>
-          }
-        </label>
+            </label>
+          </div>
 
-        <label class="field">
-          <span>Data e hora</span>
-          <input type="datetime-local" name="datatransacao" [(ngModel)]="datatransacao" />
-        </label>
+          <label class="field">
+            <span>Data e hora</span>
+            <input type="datetime-local" name="datatransacao" [(ngModel)]="datatransacao" />
+          </label>
 
-        <div class="form-actions">
-          <button
-            type="submit"
-            class="btn btn-primary"
-            [disabled]="saving() || categoriasCompativeis().length === 0"
-          >
-            {{ saving() ? 'Salvando...' : editandoId() ? 'Salvar alterações' : 'Registrar lançamento' }}
-          </button>
-          @if (editandoId()) {
-            <button type="button" class="btn btn-secondary" (click)="limparFormulario()">
+          <div class="form-actions">
+            <button type="button" class="btn btn-secondary" (click)="fecharFormulario()" [disabled]="saving()">
               Cancelar
             </button>
-          }
-        </div>
-      </form>
-    }
-  </div>
-
-  <div class="stack-col">
-    <div class="card">
-      <div class="card-head-row">
-        <div>
-          <h2>Filtros</h2>
-          <p class="card-sub">Filtre por conta, categoria, tipo, descrição ou período</p>
-        </div>
-        <div class="filter-actions-inline">
-          @if (filtrosAtivos() > 0) {
-            <span class="badge badge-primary">{{ filtrosAtivos() }} ativo(s)</span>
-            <button type="button" class="btn btn-secondary btn-small" (click)="limparFiltros()">
-              Limpar
+            <button
+              type="submit"
+              class="btn btn-primary"
+              [disabled]="saving() || categoriasCompativeis().length === 0"
+            >
+              {{ saving() ? 'Salvando...' : editandoId() ? 'Salvar' : 'Registrar' }}
             </button>
-          }
-          <button type="button" class="btn btn-primary btn-small" (click)="buscarTransacoes()">
-            Aplicar
-          </button>
-        </div>
-      </div>
-
-      <div class="filters-grid">
-        <label class="field">
-          <span>Conta</span>
-          <select [(ngModel)]="filtroContaId" (ngModelChange)="buscarTransacoes()">
-            <option [ngValue]="null">Todas as contas</option>
-            @for (c of contas(); track c.id) {
-              <option [ngValue]="c.id">{{ c.descricao }}</option>
-            }
-          </select>
-        </label>
-
-        <label class="field">
-          <span>Categoria</span>
-          <select [(ngModel)]="filtroCategoriaId" (ngModelChange)="buscarTransacoes()">
-            <option [ngValue]="null">Todas as categorias</option>
-            @for (cat of categorias(); track cat.id) {
-              <option [ngValue]="cat.id">{{ cat.descricao }}</option>
-            }
-          </select>
-        </label>
-
-        <label class="field">
-          <span>Tipo</span>
-          <select [(ngModel)]="filtroTipo" (ngModelChange)="buscarTransacoes()">
-            <option value="">Todos</option>
-            <option value="R">Receitas</option>
-            <option value="D">Despesas</option>
-          </select>
-        </label>
-
-        <label class="field">
-          <span>Buscar descrição</span>
-          <input
-            type="text"
-            [(ngModel)]="filtroBusca"
-            (keyup.enter)="buscarTransacoes()"
-            placeholder="Ex.: mercado"
-          />
-        </label>
-
-        <label class="field">
-          <span>Data inicial</span>
-          <input type="date" [(ngModel)]="filtroDataInicio" (ngModelChange)="buscarTransacoes()" />
-        </label>
-
-        <label class="field">
-          <span>Data final</span>
-          <input type="date" [(ngModel)]="filtroDataFim" (ngModelChange)="buscarTransacoes()" />
-        </label>
-      </div>
-    </div>
-
-    <div class="filtered-summary">
-      <div class="card mini-stat">
-        <span>Receitas no filtro</span>
-        <strong class="num positive">+{{ formatBRL(totalReceitasFiltradas()) }}</strong>
-      </div>
-      <div class="card mini-stat">
-        <span>Despesas no filtro</span>
-        <strong class="num negative">-{{ formatBRL(totalDespesasFiltradas()) }}</strong>
-      </div>
-      <div class="card mini-stat">
-        <span>Resultado do filtro</span>
-        <strong
-          class="num"
-          [class.positive]="saldoFiltrado() > 0"
-          [class.negative]="saldoFiltrado() < 0"
-        >
-          {{ formatBRL(saldoFiltrado()) }}
-        </strong>
-      </div>
-    </div>
-
-    <div class="card table-card">
-      <div class="table-card-header">
-        <div>
-          <h2>Histórico de lançamentos</h2>
-          <p class="card-sub">{{ transacoes().length }} registro(s) encontrado(s)</p>
-        </div>
-      </div>
-
-      @if (loading()) {
-        <div class="loading-state">
-          <span class="spinner"></span>
-          <span>Carregando lançamentos...</span>
-        </div>
-      } @else if (transacoes().length === 0) {
-        <p class="empty-inline">Nenhum lançamento encontrado para os filtros selecionados.</p>
-      } @else {
-        <div class="table-scroll">
-          <table class="data-table">
-            <thead>
-              <tr>
-                <th>Data</th>
-                <th>Descrição</th>
-                <th>Conta</th>
-                <th>Categoria</th>
-                <th class="text-right">Valor</th>
-                <th class="text-right">Ações</th>
-              </tr>
-            </thead>
-            <tbody>
-              @for (t of transacoes(); track t.id) {
-                <tr [class.row-editing]="editandoId() === t.id">
-                  <td class="num cell-muted">{{ t.datatransacao | date: 'dd/MM/yyyy HH:mm' }}</td>
-                  <td>
-                    <div class="tx-desc-cell">
-                      <span
-                        class="tx-dir"
-                        [class.tx-dir-income]="t.tipo === 'R'"
-                        [class.tx-dir-expense]="t.tipo === 'D'"
-                        aria-hidden="true"
-                      >
-                        @if (t.tipo === 'R') {
-                          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
-                            <line x1="7" y1="17" x2="17" y2="7" />
-                            <polyline points="7 7 17 7 17 17" />
-                          </svg>
-                        } @else {
-                          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
-                            <line x1="7" y1="7" x2="17" y2="17" />
-                            <polyline points="17 7 17 17 7 17" />
-                          </svg>
-                        }
-                      </span>
-                      <span class="tx-title">{{ t.descricao }}</span>
-                      @if (t.transferenciaId) {
-                        <span class="badge badge-transfer">Transferência</span>
-                      }
-                    </div>
-                  </td>
-                  <td><span class="account-chip">{{ t.contaDescricao }}</span></td>
-                  <td><span class="badge">{{ t.categoriaDescricao }}</span></td>
-                  <td
-                    class="text-right num amount-cell"
-                    [class.positive]="t.tipo === 'R'"
-                    [class.negative]="t.tipo === 'D'"
-                  >
-                    {{ t.tipo === 'R' ? '+' : '-' }} {{ formatBRL(t.valor) }}
-                  </td>
-                  <td class="text-right actions-cell">
-                    @if (!t.transferenciaId) {
-                      <button type="button" class="btn btn-small btn-secondary" (click)="editar(t)">
-                        Editar
-                      </button>
-                    }
-                    <button type="button" class="btn btn-small btn-danger" (click)="solicitarExclusao(t)">
-                      Excluir
-                    </button>
-                  </td>
-                </tr>
-              }
-            </tbody>
-          </table>
-        </div>
+          </div>
+        </form>
       }
     </div>
   </div>
-</div>
+}
 
 <app-confirm-dialog
   [open]="transacaoParaExcluir() !== null"

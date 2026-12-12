@@ -1,4 +1,4 @@
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, HostListener, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { extractErrorMessage } from '../../core/format.utils';
@@ -22,6 +22,7 @@ export class CategoriasPage implements OnInit {
   readonly error = signal('');
   readonly feedback = signal('');
   readonly editandoId = signal<number | null>(null);
+  readonly formOpen = signal(false);
   readonly categoriaParaExcluir = signal<Categoria | null>(null);
 
   readonly categoriasFiltradas = computed(() => {
@@ -39,8 +40,32 @@ export class CategoriasPage implements OnInit {
   descricao = '';
   tipo: TipoCategoria = 'A';
 
+  @HostListener('document:keydown.escape')
+  onEscape(): void {
+    if (this.formOpen() && !this.saving()) {
+      this.fecharFormulario();
+    }
+  }
+
   ngOnInit(): void {
     this.carregar();
+  }
+
+  abrirNova(): void {
+    this.limparFormulario();
+    this.error.set('');
+    this.formOpen.set(true);
+  }
+
+  fecharFormulario(): void {
+    this.formOpen.set(false);
+    this.limparFormulario();
+  }
+
+  onBackdropClick(event: MouseEvent): void {
+    if (event.target === event.currentTarget && !this.saving()) {
+      this.fecharFormulario();
+    }
   }
 
   totalPorTipo(tipo: TipoCategoria): number {
@@ -86,7 +111,7 @@ export class CategoriasPage implements OnInit {
       next: () => {
         this.saving.set(false);
         this.feedback.set(id ? 'Categoria atualizada com sucesso.' : 'Categoria cadastrada com sucesso.');
-        this.limparFormulario();
+        this.fecharFormulario();
         this.carregar();
       },
       error: (err) => {
@@ -102,6 +127,7 @@ export class CategoriasPage implements OnInit {
     this.tipo = cat.tipo || 'A';
     this.error.set('');
     this.feedback.set('');
+    this.formOpen.set(true);
   }
 
   solicitarExclusao(cat: Categoria): void {
@@ -124,7 +150,7 @@ export class CategoriasPage implements OnInit {
         this.deleting.set(false);
         this.categoriaParaExcluir.set(null);
         if (this.editandoId() === cat.id) {
-          this.limparFormulario();
+          this.fecharFormulario();
         }
         this.feedback.set('Categoria excluída com sucesso.');
         this.carregar();

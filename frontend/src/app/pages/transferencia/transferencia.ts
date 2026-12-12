@@ -21,6 +21,7 @@ export class TransferenciaPage implements OnInit {
   readonly categorias = signal<Categoria[]>([]);
   readonly loading = signal(true);
   readonly saving = signal(false);
+  readonly detalhesOpen = signal(false);
   readonly error = signal('');
   readonly feedback = signal('');
   readonly formatBRL = formatCurrencyBRL;

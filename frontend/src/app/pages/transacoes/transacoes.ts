@@ -1,5 +1,13 @@
 import { DatePipe } from '@angular/common';
-import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
+import {
+  Component,
+  DestroyRef,
+  HostListener,
+  OnInit,
+  computed,
+  inject,
+  signal,
+} from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
@@ -34,6 +42,8 @@ export class TransacoesPage implements OnInit {
   readonly error = signal('');
   readonly feedback = signal('');
   readonly editandoId = signal<number | null>(null);
+  readonly formOpen = signal(false);
+  readonly filtrosOpen = signal(false);
   readonly tipo = signal<TipoTransacao>('D');
   readonly transacaoParaExcluir = signal<Transacao | null>(null);
   readonly formatBRL = formatCurrencyBRL;
@@ -83,25 +93,70 @@ export class TransacoesPage implements OnInit {
   categoriaId: number | null = null;
   datatransacao = this.agoraParaInput();
 
+  @HostListener('document:keydown.escape')
+  onEscape(): void {
+    if (this.formOpen() && !this.saving()) {
+      this.fecharFormulario();
+    }
+  }
+
   ngOnInit(): void {
     const qp = this.route.snapshot.queryParamMap;
     const cId = qp.get('contaId');
     const catId = qp.get('categoriaId');
+    const abrirNovo = qp.get('novo');
     if (cId) this.filtroContaId = Number(cId);
     if (catId) this.filtroCategoriaId = Number(catId);
+    if (abrirNovo === '1') this.formOpen.set(true);
 
     this.carregarBaseETransacoes();
   }
 
-  filtrosAtivos(): number {
+  filtrosExtrasAtivos(): number {
     let count = 0;
     if (this.filtroContaId) count++;
     if (this.filtroCategoriaId) count++;
-    if (this.filtroTipo) count++;
     if (this.filtroDataInicio) count++;
     if (this.filtroDataFim) count++;
-    if (this.filtroBusca.trim()) count++;
     return count;
+  }
+
+  temQualquerFiltro(): boolean {
+    return (
+      this.filtrosExtrasAtivos() > 0 ||
+      Boolean(this.filtroTipo) ||
+      Boolean(this.filtroBusca.trim())
+    );
+  }
+
+  nomeContaFiltro(): string {
+    return this.contas().find((c) => c.id === this.filtroContaId)?.descricao ?? '';
+  }
+
+  nomeCategoriaFiltro(): string {
+    return this.categorias().find((c) => c.id === this.filtroCategoriaId)?.descricao ?? '';
+  }
+
+  definirFiltroTipo(tipo: '' | TipoTransacao): void {
+    this.filtroTipo = tipo;
+    this.buscarTransacoes();
+  }
+
+  abrirNovo(): void {
+    this.limparFormulario();
+    this.error.set('');
+    this.formOpen.set(true);
+  }
+
+  fecharFormulario(): void {
+    this.formOpen.set(false);
+    this.limparFormulario();
+  }
+
+  onBackdropClick(event: MouseEvent): void {
+    if (event.target === event.currentTarget && !this.saving()) {
+      this.fecharFormulario();
+    }
   }
 
   alterarTipo(novoTipo: TipoTransacao): void {
@@ -196,7 +251,7 @@ export class TransacoesPage implements OnInit {
         next: () => {
           this.saving.set(false);
           this.feedback.set('Lançamento atualizado com sucesso.');
-          this.limparFormulario();
+          this.fecharFormulario();
           this.atualizarContasELista();
         },
         error: (err) => {
@@ -210,7 +265,7 @@ export class TransacoesPage implements OnInit {
     this.financeiroService.criarTransacao(payload).subscribe({
       next: (res) => {
         this.feedback.set('Lançamento enviado para processamento...');
-        this.limparFormulario();
+        this.fecharFormulario();
         this.financeiroService
           .aguardarProcessamento(res.correlationId)
           .pipe(takeUntilDestroyed(this.destroyRef))
@@ -256,6 +311,7 @@ export class TransacoesPage implements OnInit {
     this.datatransacao = t.datatransacao ? t.datatransacao.slice(0, 16) : this.agoraParaInput();
     this.error.set('');
     this.feedback.set('');
+    this.formOpen.set(true);
   }
 
   solicitarExclusao(t: Transacao): void {
@@ -278,7 +334,7 @@ export class TransacoesPage implements OnInit {
         this.deleting.set(false);
         this.transacaoParaExcluir.set(null);
         if (this.editandoId() === t.id) {
-          this.limparFormulario();
+          this.fecharFormulario();
         }
         this.feedback.set('Lançamento excluído com sucesso.');
         this.atualizarContasELista();
@@ -296,6 +352,9 @@ export class TransacoesPage implements OnInit {
     this.descricao = '';
     this.valor = null;
     this.tipo.set('D');
+    if (!this.contaId && this.contas().length > 0) {
+      this.contaId = this.filtroContaId ?? this.contas()[0].id;
+    }
     this.datatransacao = this.agoraParaInput();
     this.garantirCategoriaCompativel();
   }

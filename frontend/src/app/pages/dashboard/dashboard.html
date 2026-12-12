@@ -1,35 +1,3 @@
-<div class="page-header">
-  <div class="page-title-group">
-    <h1>Visão Geral</h1>
-    <p class="subtitle">Resumo consolidado das contas e movimentações financeiras</p>
-  </div>
-  <div class="header-actions">
-    <button type="button" class="btn btn-secondary" (click)="carregar()" [disabled]="loading()">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-        <polyline points="23 4 23 10 17 10" />
-        <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10" />
-      </svg>
-      <span>Atualizar</span>
-    </button>
-    <a routerLink="/transferencia" class="btn btn-secondary">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-        <path d="M17 3l4 4-4 4" />
-        <path d="M3 7h18" />
-        <path d="M7 21l-4-4 4-4" />
-        <path d="M21 17H3" />
-      </svg>
-      <span>Transferir</span>
-    </a>
-    <a routerLink="/transacoes" class="btn btn-primary">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
-        <line x1="12" y1="5" x2="12" y2="19" />
-        <line x1="5" y1="12" x2="19" y2="12" />
-      </svg>
-      <span>Novo lançamento</span>
-    </a>
-  </div>
-</div>
-
 @if (error()) {
   <div class="alert alert-error" role="alert">
     <span>{{ error() }}</span>
@@ -42,227 +10,218 @@
 @if (loading()) {
   <div class="card loading-state">
     <span class="spinner"></span>
-    <span>Carregando resumo financeiro...</span>
+    <span>Carregando resumo...</span>
   </div>
 } @else if (resumo(); as data) {
-  <section class="summary-grid" aria-label="Indicadores financeiros">
-    <div class="card summary-card summary-card-primary">
-      <div class="summary-head">
-        <span class="summary-label">Saldo consolidado</span>
-        <span class="kpi-icon kpi-icon-primary" aria-hidden="true">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <rect x="2" y="5" width="20" height="14" rx="2" />
-            <line x1="2" y1="10" x2="22" y2="10" />
+  <section class="balance-hero" aria-label="Saldo total">
+    <div class="balance-hero-top">
+      <span class="balance-caption">Saldo total</span>
+      <div class="balance-tools">
+        <button
+          type="button"
+          class="row-icon-btn"
+          (click)="alternarOcultarValores()"
+          [attr.aria-label]="ocultarValores() ? 'Mostrar valores' : 'Ocultar valores'"
+          [title]="ocultarValores() ? 'Mostrar valores' : 'Ocultar valores'"
+        >
+          @if (ocultarValores()) {
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
+              <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94" />
+              <path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19" />
+              <line x1="1" y1="1" x2="23" y2="23" />
+            </svg>
+          } @else {
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
+              <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+              <circle cx="12" cy="12" r="3" />
+            </svg>
+          }
+        </button>
+
+        <button
+          type="button"
+          class="row-icon-btn"
+          (click)="carregar()"
+          [disabled]="loading()"
+          aria-label="Atualizar saldo"
+          title="Atualizar"
+        >
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
+            <polyline points="23 4 23 10 17 10" />
+            <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10" />
           </svg>
-        </span>
+        </button>
       </div>
-      <strong class="summary-value num" [class.negative]="data.saldoGeral < 0">
-        {{ formatBRL(data.saldoGeral) }}
-      </strong>
-      <span class="summary-meta">
-        {{ data.contas.length }} {{ data.contas.length === 1 ? 'conta cadastrada' : 'contas cadastradas' }}
-      </span>
     </div>
 
-    <div class="card summary-card">
-      <div class="summary-head">
-        <span class="summary-label">Total de receitas</span>
-        <span class="kpi-icon kpi-icon-income" aria-hidden="true">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <line x1="7" y1="17" x2="17" y2="7" />
-            <polyline points="7 7 17 7 17 17" />
-          </svg>
-        </span>
+    <strong
+      class="balance-amount num"
+      [class.negative]="!ocultarValores() && data.saldoGeral < 0"
+      [class.balance-masked]="ocultarValores()"
+    >
+      {{ valorVisivel(data.saldoGeral) }}
+    </strong>
+
+    <div class="balance-flow-row num">
+      <div class="flow-metric">
+        <span class="flow-dot flow-dot-in"></span>
+        <span class="flow-metric-label">Entradas</span>
+        <span class="flow-metric-val positive">{{ valorVisivel(data.totalReceitas) }}</span>
       </div>
-      <strong class="summary-value num positive">{{ formatBRL(data.totalReceitas) }}</strong>
-      <span class="summary-meta">Entradas acumuladas</span>
+      <div class="flow-metric">
+        <span class="flow-dot flow-dot-out"></span>
+        <span class="flow-metric-label">Saídas</span>
+        <span class="flow-metric-val negative">{{ valorVisivel(data.totalDespesas) }}</span>
+      </div>
     </div>
 
-    <div class="card summary-card">
-      <div class="summary-head">
-        <span class="summary-label">Total de despesas</span>
-        <span class="kpi-icon kpi-icon-expense" aria-hidden="true">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <line x1="7" y1="7" x2="17" y2="17" />
-            <polyline points="17 7 17 17 7 17" />
-          </svg>
-        </span>
+    @if (data.totalReceitas > 0 || data.totalDespesas > 0) {
+      <div class="flow-bar" role="img" aria-label="Proporção entre entradas e saídas">
+        <div class="flow-bar-in" [style.width.%]="percentualReceitas()"></div>
       </div>
-      <strong class="summary-value num negative">{{ formatBRL(data.totalDespesas) }}</strong>
-      <span class="summary-meta">Saídas acumuladas</span>
-    </div>
+    }
 
-    <div class="card summary-card">
-      <div class="summary-head">
-        <span class="summary-label">Resultado líquido</span>
-        <span class="kpi-icon kpi-icon-neutral" aria-hidden="true">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <line x1="18" y1="20" x2="18" y2="10" />
-            <line x1="12" y1="20" x2="12" y2="4" />
-            <line x1="6" y1="20" x2="6" y2="14" />
-          </svg>
-        </span>
-      </div>
-      <strong
-        class="summary-value num"
-        [class.positive]="resultadoLiquido() > 0"
-        [class.negative]="resultadoLiquido() < 0"
-      >
-        {{ formatBRL(resultadoLiquido()) }}
-      </strong>
-      <span class="summary-meta">Receitas menos despesas</span>
+    <div class="quick-actions">
+      <a routerLink="/transacoes" [queryParams]="{ novo: 1 }" class="btn btn-primary">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+          <line x1="12" y1="5" x2="12" y2="19" />
+          <line x1="5" y1="12" x2="19" y2="12" />
+        </svg>
+        <span>Novo lançamento</span>
+      </a>
+      <a routerLink="/transferencia" class="btn btn-soft">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M17 3l4 4-4 4" />
+          <path d="M3 7h18" />
+          <path d="M7 21l-4-4 4-4" />
+          <path d="M21 17H3" />
+        </svg>
+        <span>Transferir</span>
+      </a>
+      <a routerLink="/transacoes" class="btn btn-soft">
+        <span>Ver extrato</span>
+      </a>
     </div>
   </section>
 
-  @if (data.totalReceitas > 0 || data.totalDespesas > 0) {
-    <div class="card cashflow-card">
-      <div class="cashflow-head">
-        <span class="cashflow-title">Proporção entre entradas e saídas</span>
-        <div class="cashflow-legend num">
-          <span class="legend-item">
-            <span class="legend-dot legend-dot-income"></span>
-            Receitas: {{ percentualReceitas().toFixed(1) }}%
-          </span>
-          <span class="legend-item">
-            <span class="legend-dot legend-dot-expense"></span>
-            Despesas: {{ (100 - percentualReceitas()).toFixed(1) }}%
-          </span>
-        </div>
-      </div>
-      <div class="cashflow-bar" role="img" aria-label="Barra proporcional de receitas e despesas">
-        <div class="cashflow-bar-income" [style.width.%]="percentualReceitas()"></div>
-      </div>
-    </div>
-  }
-
-  <section class="section-block">
+  <section class="section-block" aria-label="Contas">
     <div class="section-title-row">
-      <div>
-        <h2>Contas</h2>
-        <p class="section-sub">Saldo atual calculado a partir do saldo inicial e dos lançamentos</p>
-      </div>
-      <a routerLink="/contas" class="link-action">Gerenciar contas</a>
+      <h2 class="section-label">Minhas contas</h2>
+      <a routerLink="/contas" class="link-action">Gerenciar</a>
     </div>
 
     @if (data.contas.length === 0) {
       <div class="card empty-state">
-        <p>Nenhuma conta cadastrada até o momento.</p>
-        <a routerLink="/contas" class="btn btn-primary">Cadastrar primeira conta</a>
+        <p>Você ainda não cadastrou nenhuma conta.</p>
+        <a routerLink="/contas" class="btn btn-primary btn-small">Adicionar conta</a>
       </div>
     } @else {
-      <div class="accounts-grid">
+      <div class="accounts-strip">
         @for (conta of data.contas; track conta.id) {
-          <article class="card account-card">
-            <div class="account-top">
-              <div class="account-name-block">
-                <h3>{{ conta.descricao }}</h3>
-                <span class="account-share num">
-                  {{ participacaoConta(conta.saldoAtual) }}
-                </span>
-              </div>
-              <span class="account-balance num" [class.negative]="conta.saldoAtual < 0">
-                {{ formatBRL(conta.saldoAtual) }}
+          <a
+            routerLink="/transacoes"
+            [queryParams]="{ contaId: conta.id }"
+            class="account-tile"
+          >
+            <div class="account-tile-left">
+              <span class="account-tile-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
+                  <rect x="2" y="5" width="20" height="14" rx="2.5" />
+                  <line x1="2" y1="10" x2="22" y2="10" />
+                </svg>
               </span>
-            </div>
-
-            <div class="account-metrics">
-              <div class="metric-col">
-                <small>Inicial</small>
-                <span class="num">{{ formatBRL(conta.saldoInicial) }}</span>
-              </div>
-              <div class="metric-col">
-                <small>Receitas</small>
-                <span class="num positive">+{{ formatBRL(conta.totalReceitas) }}</span>
-              </div>
-              <div class="metric-col">
-                <small>Despesas</small>
-                <span class="num negative">-{{ formatBRL(conta.totalDespesas) }}</span>
+              <div class="account-tile-info">
+                <span class="account-tile-name">{{ conta.descricao }}</span>
+                <strong
+                  class="account-tile-balance num"
+                  [class.negative]="!ocultarValores() && conta.saldoAtual < 0"
+                >
+                  {{ valorVisivel(conta.saldoAtual) }}
+                </strong>
               </div>
             </div>
-
-            <div class="account-footer">
-              <span class="muted">Movimentações da conta</span>
-              <a
-                routerLink="/transacoes"
-                [queryParams]="{ contaId: conta.id }"
-                class="link-action"
-              >
-                Ver extrato
-              </a>
-            </div>
-          </article>
+            <svg
+              class="account-tile-chevron"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              aria-hidden="true"
+            >
+              <polyline points="9 18 15 12 9 6" />
+            </svg>
+          </a>
         }
       </div>
     }
   </section>
 
-  <section class="section-block">
+  <section class="section-block" aria-label="Últimas movimentações">
     <div class="section-title-row">
-      <div>
-        <h2>Últimos lançamentos</h2>
-        <p class="section-sub">Movimentações mais recentes registradas nas suas contas</p>
-      </div>
-      <a routerLink="/transacoes" class="link-action">Ver todos os lançamentos</a>
+      <h2 class="section-label">Últimas movimentações</h2>
+      <a routerLink="/transacoes" class="link-action">Ver extrato</a>
     </div>
 
-    <div class="card table-card">
+    <div class="card card-flush">
       @if (data.ultimasTransacoes.length === 0) {
-        <p class="empty-inline">Nenhum lançamento registrado até o momento.</p>
+        <p class="empty-inline">Nenhuma movimentação registrada ainda.</p>
       } @else {
-        <div class="table-scroll">
-          <table class="data-table">
-            <thead>
-              <tr>
-                <th>Data</th>
-                <th>Descrição</th>
-                <th>Conta</th>
-                <th>Categoria</th>
-                <th class="text-right">Valor</th>
-              </tr>
-            </thead>
-            <tbody>
-              @for (t of data.ultimasTransacoes; track t.id) {
-                <tr>
-                  <td class="num cell-muted">{{ t.datatransacao | date: 'dd/MM/yyyy HH:mm' }}</td>
-                  <td>
-                    <div class="tx-desc-cell">
-                      <span
-                        class="tx-dir"
-                        [class.tx-dir-income]="t.tipo === 'R'"
-                        [class.tx-dir-expense]="t.tipo === 'D'"
-                        aria-hidden="true"
-                      >
-                        @if (t.tipo === 'R') {
-                          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
-                            <line x1="7" y1="17" x2="17" y2="7" />
-                            <polyline points="7 7 17 7 17 17" />
-                          </svg>
-                        } @else {
-                          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
-                            <line x1="7" y1="7" x2="17" y2="17" />
-                            <polyline points="17 7 17 17 7 17" />
-                          </svg>
-                        }
-                      </span>
-                      <span class="tx-title">{{ t.descricao }}</span>
-                      @if (t.transferenciaId) {
-                        <span class="badge badge-transfer">Transferência</span>
-                      }
-                    </div>
-                  </td>
-                  <td><span class="account-chip">{{ t.contaDescricao }}</span></td>
-                  <td><span class="badge">{{ t.categoriaDescricao }}</span></td>
-                  <td
-                    class="text-right num amount-cell"
-                    [class.positive]="t.tipo === 'R'"
-                    [class.negative]="t.tipo === 'D'"
-                  >
+        <div class="feed-list">
+          @for (t of data.ultimasTransacoes; track t.id) {
+            <div class="feed-row">
+              <div class="feed-left">
+                <span
+                  class="feed-icon"
+                  [class.feed-icon-transfer]="!!t.transferenciaId"
+                  [class.feed-icon-income]="!t.transferenciaId && t.tipo === 'R'"
+                  [class.feed-icon-expense]="!t.transferenciaId && t.tipo === 'D'"
+                  aria-hidden="true"
+                >
+                  @if (t.transferenciaId) {
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <path d="M17 3l4 4-4 4" />
+                      <path d="M3 7h18" />
+                      <path d="M7 21l-4-4 4-4" />
+                      <path d="M21 17H3" />
+                    </svg>
+                  } @else if (t.tipo === 'R') {
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1">
+                      <line x1="7" y1="17" x2="17" y2="7" />
+                      <polyline points="7 7 17 7 17 17" />
+                    </svg>
+                  } @else {
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1">
+                      <line x1="7" y1="7" x2="17" y2="17" />
+                      <polyline points="17 7 17 17 7 17" />
+                    </svg>
+                  }
+                </span>
+
+                <div class="feed-body">
+                  <div class="feed-title-line">
+                    <span class="feed-title">{{ t.descricao }}</span>
+                  </div>
+                  <span class="feed-meta">
+                    {{ t.categoriaDescricao }} · {{ t.contaDescricao }} · {{ t.datatransacao | date: 'dd/MM' }}
+                  </span>
+                </div>
+              </div>
+
+              <div class="feed-right">
+                <span
+                  class="feed-amount num"
+                  [class.positive]="!ocultarValores() && t.tipo === 'R'"
+                  [class.negative]="!ocultarValores() && t.tipo === 'D'"
+                >
+                  @if (ocultarValores()) {
+                    R$ •••••
+                  } @else {
                     {{ t.tipo === 'R' ? '+' : '-' }} {{ formatBRL(t.valor) }}
-                  </td>
-                </tr>
-              }
-            </tbody>
-          </table>
+                  }
+                </span>
+              </div>
+            </div>
+          }
         </div>
       }
     </div>
