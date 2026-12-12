@@ -3,10 +3,11 @@ import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { AuthService } from '../../core/auth.service';
 import { extractErrorMessage } from '../../core/format.utils';
+import { BrandLogoComponent } from '../../shared/brand-logo';
 
 @Component({
   selector: 'app-login',
-  imports: [FormsModule],
+  imports: [FormsModule, BrandLogoComponent],
   templateUrl: './login.html',
 })
 export class LoginPage {

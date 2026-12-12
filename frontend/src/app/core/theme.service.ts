@@ -2,7 +2,8 @@ import { Injectable, signal } from '@angular/core';
 
 export type ThemeMode = 'light' | 'dark';
 
-const STORAGE_KEY = 'verba_theme';
+const STORAGE_KEY = 'norte_theme';
+const LEGACY_STORAGE_KEYS = ['lume_theme', 'verba_theme'];
 
 @Injectable({ providedIn: 'root' })
 export class ThemeService {
@@ -29,7 +30,9 @@ export class ThemeService {
 
   private resolveInitialTheme(): ThemeMode {
     try {
-      const saved = localStorage.getItem(STORAGE_KEY);
+      const saved =
+        localStorage.getItem(STORAGE_KEY) ??
+        LEGACY_STORAGE_KEYS.map((key) => localStorage.getItem(key)).find(Boolean);
       if (saved === 'light' || saved === 'dark') {
         return saved;
       }
