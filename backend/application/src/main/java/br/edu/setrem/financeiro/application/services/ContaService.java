@@ -40,7 +40,7 @@ public class ContaService implements IContaService {
         return montarSaldos(contas, agregados);
     }
 
-    public static List<ContaModels.ContaSaldoDTO> montarSaldos(
+    private static List<ContaModels.ContaSaldoDTO> montarSaldos(
             List<Conta> contas,
             List<ITransacaoRepository.SaldoContaAgregado> agregados
     ) {

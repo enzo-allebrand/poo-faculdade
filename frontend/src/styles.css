@@ -1,6 +1,7 @@
 /* ==========================================================================
    Norte — Finanças Pessoais
-   Design System: Slate & Petrol Navy (Minimalist Banking Light + Dark)
+   Identidade visual Enzo Allebrand: azul CREPOP + Inter (claro e escuro)
+   Layout minimalista bancário e responsivo
    ========================================================================== */
 
 :root,
@@ -11,56 +12,58 @@
   --bg: #f6f7f9;
   --sidebar-bg: #ffffff;
   --surface: #ffffff;
-  --surface-subtle: #f9fafb;
-  --surface-hover: #f2f4f7;
-  --surface-active: #eef2f6;
+  --surface-subtle: #f1f3f6;
+  --surface-hover: #eceff3;
+  --surface-active: #e8edf9;
   --input-bg: #ffffff;
 
   /* Text */
-  --text: #101828;
-  --text-secondary: #344054;
-  --muted: #667085;
+  --text: #161d26;
+  --text-secondary: #3d4754;
+  --muted: #5c6776;
 
   /* Borders */
-  --border: #e4e7ec;
-  --border-strong: #d0d5dd;
+  --border: #e2e6ec;
+  --border-strong: #cdd3dc;
 
-  /* Brand — Institutional Petrol Navy */
-  --primary: #1b435d;
-  --primary-hover: #143347;
+  /* Brand — Azul identidade */
+  --primary: #1e40af;
+  --primary-solid: #1e40af;
+  --primary-hover: #1e3a8a;
   --primary-ink: #ffffff;
-  --primary-soft: #edf3f7;
-  --primary-border: #c4d6e3;
+  --primary-soft: #eef2fb;
+  --primary-border: #c7d2f0;
 
-  /* Financial Semantics (restrained, high-contrast) */
-  --positive: #156e48;
-  --positive-soft: #ecf7f1;
-  --positive-border: #b8dfc9;
+  /* Financial Semantics */
+  --positive: #15803d;
+  --positive-soft: #ecfdf3;
+  --positive-border: #bbe5c8;
 
-  --negative: #b42318;
-  --negative-hover: #912018;
-  --negative-soft: #fef3f2;
-  --negative-border: #fecdca;
+  --negative: #b91c1c;
+  --negative-hover: #991b1b;
+  --negative-soft: #fef2f2;
+  --negative-border: #fecaca;
 
-  --info: #235886;
-  --info-soft: #eff5fa;
-  --info-border: #c8dced;
+  --info: #1e40af;
+  --info-soft: #eef2fb;
+  --info-border: #c7d2f0;
 
-  --warning: #b54708;
-  --warning-soft: #fffaeb;
-  --warning-border: #fedf89;
+  --warning: #b45309;
+  --warning-soft: #fffbeb;
+  --warning-border: #fde68a;
 
-  /* Hero Accent Panel */
-  --brand-panel-bg: #153247;
-  --brand-panel-surface: rgba(255, 255, 255, 0.08);
+  /* Accent Panel */
+  --brand-panel-bg: linear-gradient(160deg, #0f1b3d 0%, #1e3a8a 100%);
+  --brand-panel-surface: rgba(255, 255, 255, 0.06);
   --brand-panel-border: rgba(255, 255, 255, 0.14);
-  --brand-panel-text: #f4f7fa;
-  --brand-panel-muted: #b7cad9;
+  --brand-panel-text: #f1f5ff;
+  --brand-panel-muted: #b6c4e6;
+  --brand-panel-accent: #93c5fd;
 
   /* Elevation & Geometry */
-  --shadow-xs: 0 1px 2px rgba(16, 24, 40, 0.04);
-  --shadow-sm: 0 2px 6px rgba(16, 24, 40, 0.05);
-  --shadow-modal: 0 20px 48px -12px rgba(16, 24, 40, 0.24);
+  --shadow-xs: 0 1px 2px rgba(22, 29, 38, 0.05);
+  --shadow-sm: 0 2px 6px rgba(22, 29, 38, 0.06);
+  --shadow-modal: 0 20px 48px -12px rgba(15, 27, 61, 0.28);
   --radius: 14px;
   --radius-sm: 10px;
   --radius-xs: 7px;
@@ -69,60 +72,62 @@
 [data-theme='dark'] {
   color-scheme: dark;
 
-  /* Neutrals — Calm Graphite */
-  --bg: #111418;
-  --sidebar-bg: #161a20;
-  --surface: #181d24;
-  --surface-subtle: #1e242d;
-  --surface-hover: #242b35;
-  --surface-active: #27313d;
-  --input-bg: #13171d;
+  /* Neutrals */
+  --bg: #0d1117;
+  --sidebar-bg: #11161e;
+  --surface: #151b23;
+  --surface-subtle: #1c2430;
+  --surface-hover: #222b38;
+  --surface-active: #1e2a40;
+  --input-bg: #0d1117;
 
   /* Text */
-  --text: #f0f3f7;
-  --text-secondary: #cfd6e0;
-  --muted: #8e9aab;
+  --text: #e6edf3;
+  --text-secondary: #b4bfcc;
+  --muted: #8b98a8;
 
   /* Borders */
-  --border: #272e39;
-  --border-strong: #374150;
+  --border: #26303d;
+  --border-strong: #364152;
 
-  /* Brand — Calm Steel Navy */
-  --primary: #347098;
-  --primary-hover: #3f81ad;
+  /* Brand — texto/bordas em #3b82f6, fundos sólidos em #2563eb (contraste AA com branco) */
+  --primary: #3b82f6;
+  --primary-solid: #2563eb;
+  --primary-hover: #1d4ed8;
   --primary-ink: #ffffff;
-  --primary-soft: rgba(52, 112, 152, 0.18);
-  --primary-border: rgba(94, 155, 196, 0.35);
+  --primary-soft: rgba(59, 130, 246, 0.14);
+  --primary-border: rgba(96, 165, 250, 0.35);
 
   /* Financial Semantics */
-  --positive: #49b683;
-  --positive-soft: rgba(73, 182, 131, 0.13);
-  --positive-border: rgba(73, 182, 131, 0.3);
+  --positive: #4ade80;
+  --positive-soft: rgba(74, 222, 128, 0.12);
+  --positive-border: rgba(74, 222, 128, 0.3);
 
-  --negative: #e86b66;
-  --negative-hover: #d85752;
-  --negative-soft: rgba(232, 107, 102, 0.13);
-  --negative-border: rgba(232, 107, 102, 0.3);
+  --negative: #f87171;
+  --negative-hover: #ef4444;
+  --negative-soft: rgba(248, 113, 113, 0.12);
+  --negative-border: rgba(248, 113, 113, 0.3);
 
-  --info: #6fa7d6;
-  --info-soft: rgba(111, 167, 214, 0.14);
-  --info-border: rgba(111, 167, 214, 0.3);
+  --info: #93c5fd;
+  --info-soft: rgba(59, 130, 246, 0.14);
+  --info-border: rgba(96, 165, 250, 0.35);
 
-  --warning: #e4a34a;
-  --warning-soft: rgba(228, 163, 74, 0.14);
-  --warning-border: rgba(228, 163, 74, 0.32);
+  --warning: #fbbf24;
+  --warning-soft: rgba(251, 191, 36, 0.12);
+  --warning-border: rgba(251, 191, 36, 0.32);
 
-  /* Hero Accent Panel */
-  --brand-panel-bg: #152534;
-  --brand-panel-surface: rgba(255, 255, 255, 0.06);
+  /* Accent Panel */
+  --brand-panel-bg: linear-gradient(160deg, #0b1530 0%, #1e3a8a 100%);
+  --brand-panel-surface: rgba(255, 255, 255, 0.05);
   --brand-panel-border: rgba(255, 255, 255, 0.12);
-  --brand-panel-text: #f0f4f8;
-  --brand-panel-muted: #a6bacb;
+  --brand-panel-text: #f1f5ff;
+  --brand-panel-muted: #b6c4e6;
+  --brand-panel-accent: #93c5fd;
 
   /* Elevation & Geometry */
-  --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.22);
-  --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.3);
-  --shadow-modal: 0 24px 48px -10px rgba(0, 0, 0, 0.65);
+  --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.3);
+  --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.35);
+  --shadow-modal: 0 24px 48px -16px rgba(0, 0, 0, 0.7);
 }
 
 *,
@@ -216,7 +221,7 @@ p {
   width: 30px;
   height: 30px;
   border-radius: 8px;
-  background: var(--primary);
+  background: var(--primary-solid);
   color: var(--primary-ink);
   display: inline-flex;
   align-items: center;
@@ -255,7 +260,7 @@ p {
   width: 28px;
   height: 28px;
   border-radius: 999px;
-  background: var(--primary);
+  background: var(--primary-solid);
   color: var(--primary-ink);
   font-size: 0.7rem;
   font-weight: 600;
@@ -1181,7 +1186,7 @@ a.feed-title:hover {
 }
 
 .btn-primary {
-  background: var(--primary);
+  background: var(--primary-solid);
   color: var(--primary-ink);
 }
 
@@ -1501,7 +1506,7 @@ a.feed-title:hover {
 .modal-backdrop {
   position: fixed;
   inset: 0;
-  background: rgba(16, 24, 40, 0.5);
+  background: rgba(15, 27, 61, 0.5);
   backdrop-filter: blur(2px);
   display: flex;
   align-items: center;
